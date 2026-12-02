@@ -29,7 +29,10 @@ The user sees one unified cart and never has to visit sites one by one.
 
 - **Sizing:** letter sizes only (S, M, L, etc.). No length or numeric measurements for any clothing.
 - **Payment:** the system never pays. The Style Curator loads retailer carts and returns checkout links.
-- **Persistence:** session only. Everything lives in LangGraph state while the app runs. Nothing is saved to disk.
+- **Persistence:** none. Chats are not persistent.
+  - Each page load starts a new chat. The session ID lives only in the page's JavaScript memory (no cookies, `localStorage`, or URL), so reloading or closing the tab ends the chat, and it cannot be reopened or listed.
+  - The server holds session state in LangGraph's in-memory checkpointer (`InMemorySaver`, `fashion/pipeline/graph.py`) while it runs. Restarting the server clears every session.
+  - Nothing is saved to disk: no chat history, photos, taste profiles, or carts. Retailer carts created through Shop MCP live on the retailer's side; the app does not keep them after the chat ends.
 - **Model:** all three agents use the **same multimodal model**. They differ only in prompt, context, and tools. Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API, for the entire repository. The ID is fixed in `fashion/models/claude.py` and is not configurable.
 - **Framework:** LangGraph.
 - **Input:** one chat box. No form fields.
