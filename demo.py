@@ -3,13 +3,13 @@
 from base64 import b64encode
 from csv import DictReader
 from pathlib import Path
-from re import findall
+from re import findall, search
 from struct import pack
 from zlib import compress, crc32
 
 from config import Settings
 from graph import build_graph
-from llm import ModelResponse
+from llm import ModelResponse, MultimodalModel
 from schemas import InspirationImage, Product
 from tools.cart import SimulatedCartTool
 from tools.product_search import CatalogProductSearch
@@ -78,7 +78,50 @@ class MockModel:
         data = self._respond(task, context)
         return ModelResponse(data, input_tokens=0, output_tokens=0, api_cost=0.0)
 
+    def _curator_turn(self, context: dict) -> dict:
+        """Keyword routing stands in for a model reading the conversation."""
+        messages = context["messages"]
+        if not messages:
+            return {"message": "Here are some references for your style. Rate them, or tell me to go shopping.",
+                    "action": {"type": "search_inspiration", "query": context["taste_profile"]}}
+        last = messages[-1]
+        if last["role"] == "tool":
+            text = last["text"]
+            if text.startswith("shop:"):
+                names = ", ".join(product["name"] for product in context["cart"]) or "nothing yet"
+                more = (" The search hit its limit. Should I keep going?" if context["stop_reason"] in
+                        ("time_cutoff", "token_cutoff", "proposal_limit") else "")
+                return {"message": f"Your cart has {names}.{more}", "action": {"type": "reply"}}
+            if text.startswith("search_inspiration") and len(messages) == 2:
+                return {"action": {"type": "reply"}}
+            return {"message": text.partition(": ")[2] or text, "action": {"type": "reply"}}
+        if last["role"] == "curator":
+            return {"action": {"type": "reply"}}
+        said = last["text"].lower()
+        removed = [product["id"] for product in context["cart"] if product["name"].lower() in said]
+        if "[removed" not in said and "remove" in said and removed:
+            action = {"type": "remove_items", "product_ids": removed}
+        elif search(r"\b(done|finish|bye)\b", said):
+            return {"message": "Thanks for shopping.", "action": {"type": "finish"}}
+        elif search(r"\b(purchase|buy|checkout|check out|retry)\b", said):
+            action = {"type": "purchase"}
+        elif search(r"\b(shop|shopping|keep going)\b", said):
+            wanted = [{"category": name, "count": int(count)} for count, name in
+                      findall(r"(\d+) (top|jacket|pants|dress)", said)]
+            budget = search(r"budget (?:of |to )?\$?(\d+)", said)
+            action = {"type": "shop", "items": wanted or None, "budget": budget and budget[1]}
+        elif search(r"\b(more|references|inspiration)\b", said):
+            action = {"type": "search_inspiration", "query": context["taste_profile"]}
+        elif search(r"\b(like|love|hate|prefer|avoid|no)\b", said):
+            action = {"type": "update_profile", "note": last["text"]}
+        else:
+            return {"message": "Noted. Ask for more references, tell me to shop, or purchase your cart.",
+                    "action": {"type": "reply"}}
+        return {"action": action}
+
     def _respond(self, task: str, context: dict) -> dict:
+        if task == "curator_turn":
+            return self._curator_turn(context)
         if task == "curator_profile":
             profile = context["previous_profile"] or context["inspiration_text"] or "Style from uploaded inspiration."
             for feedback in context["image_feedback"]:
@@ -87,6 +130,8 @@ class MockModel:
                 profile += f" ({feedback['reason']})." if feedback["reason"] else "."
             for product in context["removed_products"]:
                 profile += f" Removed {product['name']} from the cart."
+            if context["user_note"]:
+                profile += f" {context['user_note']}"
             return {"taste_profile": profile}
         if task in ("shopper_propose", "baseline_select"):
             candidate = context["candidates"][0]
@@ -109,9 +154,6 @@ class MockModel:
         if task == "critic_trim":
             highest = max(context["products"], key=lambda product: float(product["price"]))
             return {"remove_ids": [highest["id"]]}
-        if task == "purchaser_checkout":
-            groups = context["retailer_item_counts"]
-            return {"retailers": sorted(groups, key=lambda retailer: (-groups[retailer], retailer))}
         if task == "evaluate_recommendation":
             product = context["product"]
             description = f"{product['name']} {product['description']}".lower()
@@ -123,8 +165,8 @@ class MockModel:
         raise ValueError(f"No mock response for task {task!r}.")
 
 
-def build_demo_graph(settings: Settings):
+def build_demo_graph(settings: Settings, model: MultimodalModel | None = None):
     products = mock_catalog()
     carts = SimulatedCartTool(products)
-    return build_graph(model=MockModel(), products=products, images=MockImageSearch(),
+    return build_graph(model=model or MockModel(), products=products, images=MockImageSearch(),
                        verification=carts, retailer_carts=carts, settings=settings)

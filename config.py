@@ -15,6 +15,7 @@ class Settings:
     shopping_time_seconds: float | None = None
     shopping_token_limit: int | None = None
     max_proposals_per_window: int = 20
+    max_curator_steps: int = 8
     input_cost_per_million: float | None = None
     output_cost_per_million: float | None = None
 
@@ -27,6 +28,8 @@ class Settings:
             raise ValueError("SHOPPING_TOKEN_LIMIT must be positive.")
         if self.max_proposals_per_window <= 0:
             raise ValueError("SHOPPING_MAX_PROPOSALS must be positive.")
+        if self.max_curator_steps <= 0:
+            raise ValueError("CURATOR_MAX_STEPS must be positive.")
         for rate in (self.input_cost_per_million, self.output_cost_per_million):
             if rate is not None and (not isfinite(rate) or rate < 0):
                 raise ValueError("Model cost rates must be finite and nonnegative.")
@@ -42,6 +45,7 @@ class Settings:
             shopping_time_seconds=float(seconds) if seconds else None,
             shopping_token_limit=int(tokens) if tokens else None,
             max_proposals_per_window=int(os.getenv("SHOPPING_MAX_PROPOSALS") or "20"),
+            max_curator_steps=int(os.getenv("CURATOR_MAX_STEPS") or "8"),
             input_cost_per_million=float(input_cost) if input_cost else None,
             output_cost_per_million=float(output_cost) if output_cost else None,
         )

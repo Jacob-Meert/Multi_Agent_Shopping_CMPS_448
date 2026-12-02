@@ -37,21 +37,22 @@ def test_local_web_api_streams_the_workflow_and_guards_stale_prompts():
             assert b"renderIntake" in call("GET", "/app.js")[1]
             first = post("/api/start", {"inspiration_text": "Neutral workwear", "categories": {"top": 1},
                                         "budget": "50.00", "size": "M"})
-            assert first["prompt"]["kind"] == "style_feedback"
+            assert first["prompt"]["kind"] == "chat"
+            assert first["prompt"]["images"]
 
-            def resume(stage, answer):
+            def resume(stage, **answer):
                 return {"session_id": stage["session_id"], "interrupt_id": stage["interrupt_id"], "answer": answer}
 
-            invalid = post("/api/resume", resume(first, {"ratings": [], "confirmed": True}))
-            assert "Approve or deny each" in invalid["prompt"]["error"]
-            ratings = [{"image_url": image["image_url"], "approved": True} for image in invalid["prompt"]["images"]]
-            review = post("/api/resume", resume(invalid, {"ratings": ratings, "confirmed": True}))
-            assert review["prompt"]["kind"] == "cart_review"
-            assert call("POST", "/api/resume", resume(first, {"ratings": ratings, "confirmed": True}))[0] == 409
-            decision = post("/api/resume", resume(review, {"removed_ids": []}))
-            checkout = post("/api/resume", resume(decision, {"action": "purchase"}))
-            assert checkout["prompt"]["simulated"]
-            link = next(iter(checkout["prompt"]["links"].values()))
+            invalid = post("/api/resume", resume(first, text=""))
+            assert "Send a message" in invalid["prompt"]["error"]
+            shopped = post("/api/resume", resume(invalid, text="Go shopping"))
+            assert len(shopped["prompt"]["cart"]) == 1
+            assert call("POST", "/api/resume", resume(first, text="Go shopping"))[0] == 409
+            checkout = post("/api/resume", resume(shopped, text="Purchase my cart"))
+            assert checkout["prompt"]["checkout"]["simulated"]
+            finished = post("/api/resume", resume(checkout, text="I'm done"))
+            assert finished["prompt"]["kind"] == "finished"
+            link = next(iter(checkout["prompt"]["checkout"]["checkout_links"].values()))
             assert b"Simulated checkout" in call("GET", link)[1]
         finally:
             server.shutdown()

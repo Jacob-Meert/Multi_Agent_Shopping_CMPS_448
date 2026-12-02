@@ -82,11 +82,6 @@ class ImageFeedback(Record):
     reason: str = ""
 
 
-class StyleFeedback(Record):
-    ratings: list[ImageFeedback]
-    confirmed: bool
-
-
 class Proposal(Record):
     product: Product
     rationale: Name
@@ -107,16 +102,82 @@ class CartItem(Record):
     size: LetterSize
 
 
-class CartReview(Record):
-    removed_ids: set[Name]
+class Message(Record):
+    role: Literal["user", "curator", "tool"]
+    text: Name
 
 
-class UserDecision(Record):
-    action: Literal["purchase", "redo_style", "shop_again"]
+class UserMessage(Record):
+    """One user turn. The UI may attach image ratings or cart removals to the chat text."""
+
+    text: str = ""
+    ratings: list[ImageFeedback] = Field(default_factory=list)
+    removed_ids: list[Name] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def require_content(self) -> "UserMessage":
+        if not (self.text.strip() or self.ratings or self.removed_ids):
+            raise ValueError("Send a message, an image rating, or a cart removal.")
+        return self
 
 
-class ExtendShopping(Record):
-    extend: bool
+# The Curator picks exactly one action per step. Each type is a node in graph.py.
+class Reply(Record):
+    type: Literal["reply"]
+
+
+class SearchInspiration(Record):
+    type: Literal["search_inspiration"]
+    query: Name
+
+
+class NumberedRating(Record):
+    number: Annotated[int, Field(ge=1)]  # position in the suggested images
+    approved: bool
+    reason: str = ""
+
+
+class RateImages(Record):
+    type: Literal["rate_images"]
+    ratings: list[NumberedRating] = Field(min_length=1)
+
+
+class UpdateProfile(Record):
+    type: Literal["update_profile"]
+    note: Name
+
+
+class RemoveItems(Record):
+    type: Literal["remove_items"]
+    product_ids: list[Name] = Field(min_length=1)
+
+
+class ItemRequest(Record):
+    category: Category
+    count: Annotated[int, Field(gt=0)]
+
+
+class Shop(Record):
+    type: Literal["shop"]
+    # Items to find in addition to the cart. None continues the outstanding request.
+    items: list[ItemRequest] | None = None
+    budget: Money | None = None
+
+
+class Purchase(Record):
+    type: Literal["purchase"]
+
+
+class Finish(Record):
+    type: Literal["finish"]
+
+
+CuratorAction = Reply | SearchInspiration | RateImages | UpdateProfile | RemoveItems | Shop | Purchase | Finish
+
+
+class CuratorTurn(Record):
+    message: str = ""
+    action: CuratorAction
 
 
 class Verification(Record):

@@ -2,8 +2,8 @@ from decimal import Decimal
 from typing import TypedDict
 
 from llm import ModelUsage
-from schemas import Appeal, CartItem, CheckoutResult, CriticDecision, InspirationImage
-from schemas import Interaction, Product, Proposal, RetailerCart, ShoppingConstraints, StyleProfile
+from schemas import Appeal, CartItem, CheckoutResult, CriticDecision, CuratorAction, ImageFeedback
+from schemas import InspirationImage, Interaction, Message, Product, Proposal, ShoppingConstraints, StyleProfile
 
 
 class FashionState(TypedDict, total=False):
@@ -15,14 +15,20 @@ class FashionState(TypedDict, total=False):
     size: str
     confirmed_style: StyleProfile  # Optional entry point for controlled evaluation.
 
+    # Conversation
+    messages: list[Message]
+    action: CuratorAction | None  # the Curator's latest choice
+    curator_steps: int  # actions since the user last spoke
+
     # Style Curator
     positive_images: list[str]
     negative_images: list[str]
     taste_profile: str
-    style_confirmed: bool
     suggested_images: list[InspirationImage]
     reviewed_image_urls: set[str]
-    removed_items: list[CartItem]
+    pending_ratings: list[ImageFeedback]  # feedback not yet written into the profile
+    pending_removed: list[CartItem]
+    pending_note: str | None
     removed_item_ids: set[str]
 
     # Shopping
@@ -33,26 +39,21 @@ class FashionState(TypedDict, total=False):
     current_proposal: Proposal | None
     current_decision: CriticDecision | None
     current_appeal: Appeal | None
-    appeal_used: bool
     last_rejection_reason: str | None
     stop_reason: str | None
     proposed_count: int
-    user_action: str
     interactions: list[Interaction]
 
     # Elapsed time and token usage
-    loop_started_at: float
     window_started_at: float
     window_start_tokens: int
     tokens_used: int
     usage: ModelUsage
     shopping_seconds: float
 
-    # Purchaser
+    # Purchase (Curator)
     checkout_session_id: str
-    retailer_carts: dict[str, RetailerCart]
-    checkout_links: list[str]
-    checkout_result: CheckoutResult
+    checkout_result: CheckoutResult | None  # cleared when the cart changes
 
 
 def constraints_from(state: FashionState) -> ShoppingConstraints:

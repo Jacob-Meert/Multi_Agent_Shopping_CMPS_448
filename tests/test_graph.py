@@ -1,216 +1,242 @@
 from dataclasses import replace
 from decimal import Decimal
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 from langgraph.types import Command
 
+from agents import critic, shopper
+from agents.base import Agents
+from agents.shopper import ShopperTurn
 from config import Settings
-from demo import MockImageSearch, MockModel, build_demo_graph, mock_catalog
+from demo import MockImageSearch, MockModel, mock_catalog
 from graph import build_graph, session_config
-from schemas import StyleProfile, Verification
-from tools.cart import SimulatedCartTool
+from schemas import CriticDecision, CuratorTurn, Proposal, StyleProfile, Verification
+from tools.cart import CartToolError, SimulatedCartTool
 from tools.constraints import cart_total
 
 
 USER = {"inspiration_text": "Neutral vintage workwear", "categories": {"top": 1, "jacket": 1},
         "budget": "120", "size": "M"}
+STYLE = StyleProfile(taste_profile="Neutral vintage workwear")
 
 
-def prompt(state):
-    return state["__interrupt__"][0].value
+class Chat:
+    """Drives one session the way a UI does."""
+
+    def __init__(self, products=None, *, model=None, carts=None, agents=Agents(), settings=None, user=USER, style=STYLE):
+        products = products or mock_catalog()
+        settings = settings or Settings()
+        carts = carts or SimulatedCartTool(products)
+        self.graph = build_graph(model=model or MockModel(), products=products, images=MockImageSearch(),
+                                 verification=carts, retailer_carts=carts, agents=agents, settings=settings)
+        self.config = session_config(settings, uuid4().hex)
+        self.state = self.graph.invoke({**user, "confirmed_style": style} if style else user, self.config)
+
+    def say(self, text="", **attachments):
+        self.state = self.graph.invoke(Command(resume={"text": text, **attachments}), self.config)
+        return self.state
+
+    @property
+    def prompt(self):
+        return self.state["__interrupt__"][0].value
+
+    @property
+    def cart_ids(self):
+        return [item.product.id for item in self.state["cart"]]
+
+    def events(self, *names):
+        return [event for event in self.state["interactions"] if event.event in names]
 
 
-def submit(graph, config, answer):
-    return graph.invoke(Command(resume=answer), config)
+def test_full_conversation_loops_back_to_the_curator(scripted_catalog):
+    chat = Chat(scripted_catalog, style=None)
+    assert chat.prompt["kind"] == "chat"
+    shown = chat.prompt["images"]
+    chat.say(ratings=[{"image_url": image["image_url"], "approved": index != 0, "reason": "Test"}
+                      for index, image in enumerate(shown)])
+    assert len(chat.state["positive_images"]) == 2
+    assert "Approved reference" in chat.state["taste_profile"]
+    chat.say("Show me more references")
+    assert {image["image_url"] for image in chat.prompt["images"]}.isdisjoint(image["image_url"] for image in shown)
+    chat.say("I prefer zzz")
+    assert "zzz" in chat.state["taste_profile"]
+
+    chat.say("Go shopping")
+    assert chat.prompt["kind"] == "chat"
+    assert chat.prompt["stop_reason"] == "categories_filled"
+    assert "Your cart has" in chat.prompt["messages"][-1]["text"]
+    assert [event.event for event in chat.events("rejected", "appeal", "appeal_approved")] == [
+        "rejected", "rejected", "appeal", "appeal_approved"]
+
+    chat.say("Purchase my cart")
+    assert len(chat.prompt["checkout"]["checkout_links"]) == 2
+    chat.say("Now go shopping for 1 pants with a budget of 300")
+    assert len(chat.cart_ids) == 3
+    assert chat.prompt["checkout"] is None
+    chat.say("I'm done")
+    assert "__interrupt__" not in chat.state
 
 
-def rate_all(state, confirmed=True):
-    return {"ratings": [{"image_url": entry["image_url"], "approved": index != 0, "reason": "Test feedback"}
-                        for index, entry in enumerate(prompt(state)["images"])], "confirmed": confirmed}
+def test_removals_update_style_and_are_refilled_only_when_shopping_again(scripted_catalog):
+    chat = Chat(scripted_catalog)
+    chat.say("Go shopping")
+    removed = next(item for item in chat.state["cart"] if item.product.id == "mock-knit")
+    chat.say(removed_ids=["mock-knit"])
+    assert chat.cart_ids == ["mock-jacket"]
+    assert chat.state["negative_images"] == removed.product.image_urls
+    assert "Removed Ribbed knit" in chat.state["taste_profile"]
+    chat.say("Keep going")
+    assert chat.cart_ids == ["mock-jacket", "mock-linen"]
+    proposed = [event.product_id for event in chat.events("proposal")]
+    assert len(set(proposed)) == len(proposed)
 
 
-def build_scripted_graph(settings, products):
-    carts = SimulatedCartTool(products)
-    return build_graph(model=MockModel(), products=products, images=MockImageSearch(),
-                       verification=carts, retailer_carts=carts, settings=settings)
+def test_purchase_failure_can_be_retried(scripted_catalog):
+    class Flaky(SimulatedCartTool):
+        down = True
+        keys = []
+
+        def create_cart(self, retailer, items, *, idempotency_key):
+            self.keys.append((retailer, idempotency_key))
+            if self.down and retailer == "Mock Basics":
+                raise CartToolError("offline")
+            return super().create_cart(retailer, items, idempotency_key=idempotency_key)
+
+    carts = Flaky(scripted_catalog)
+    chat = Chat(scripted_catalog, carts=carts)
+    chat.say("Go shopping")
+    chat.say("Purchase my cart")
+    assert chat.prompt["checkout"]["unavailable_retailers"] == ["Mock Basics"]
+    carts.down = False
+    chat.say("Retry")
+    assert not chat.prompt["checkout"]["unavailable_retailers"]
+    assert len(chat.prompt["checkout"]["checkout_links"]) == 2
+    assert len(set(carts.keys)) == 2 < len(carts.keys)  # an unchanged cart reuses its key
 
 
-def test_interactive_workflow_and_reason_only_appeal(scripted_catalog):
-    settings = Settings()
-    graph = build_scripted_graph(settings, scripted_catalog)
-    config = session_config(settings, uuid4().hex)
-    state = graph.invoke(USER, config)
-    assert prompt(state)["kind"] == "style_feedback"
-    first_urls = {item["image_url"] for item in prompt(state)["images"]}
-    state = submit(graph, config, rate_all(state, confirmed=False))
-    assert not state["style_confirmed"]
-    assert {item["image_url"] for item in prompt(state)["images"]}.isdisjoint(first_urls)
-    assert len(state["positive_images"]) == 2
-    state = submit(graph, config, rate_all(state))
-    assert state["style_confirmed"]
-    assert prompt(state)["kind"] == "cart_review"
-    assert prompt(state)["reason"] == "categories_filled"
-    assert state["rejected_item_ids"] == {"mock-logo"}
-    assert state["appealed_item_ids"] == {"mock-jacket"}
-    messages = [event for event in state["interactions"] if event.event in {"rejected", "appeal", "appeal_approved"}]
-    assert [event.event for event in messages] == ["rejected", "rejected", "appeal", "appeal_approved"]
-    assert messages[0].product is None and messages[0].detail
-    state = submit(graph, config, {"removed_ids": []})
-    assert prompt(state)["kind"] == "decision"
-    state = submit(graph, config, {"action": "purchase"})
-    assert "__interrupt__" not in state
-    assert state["checkout_result"].simulated
-    assert set(state["retailer_carts"]) == {"Mock Studio", "Mock Basics"}
-    assert len(state["checkout_links"]) == 2
+def test_invalid_user_input_can_be_corrected():
+    chat = Chat(style=None)
+    chat.say("")
+    assert "Send a message" in chat.prompt["error"]
+    chat.say(removed_ids=["missing"])
+    assert "current cart" in chat.prompt["error"]
+    chat.say("Go shopping")
+    assert chat.state["cart"]
 
 
-@pytest.mark.parametrize("action", ["redo_style", "shop_again"])
-def test_restart_retains_kept_items_and_excludes_removals(action, scripted_catalog):
-    settings = Settings()
-    graph = build_scripted_graph(settings, scripted_catalog)
-    config = session_config(settings, uuid4().hex)
-    state = graph.invoke({**USER, "confirmed_style": StyleProfile(taste_profile="Neutral vintage workwear")}, config)
-    removed = next(item for item in state["cart"] if item.product.id == "mock-knit")
-    state = submit(graph, config, {"removed_ids": [removed.product.id]})
-    assert prompt(state)["kind"] == "decision"
-    assert [item.product.id for item in state["cart"]] == ["mock-jacket"]
-    assert removed.product.image_urls == state["negative_images"]
-    assert "Removed Ribbed knit" in state["taste_profile"]
-    state = submit(graph, config, {"action": action})
-    if action == "redo_style":
-        assert prompt(state)["kind"] == "style_feedback"
-        assert not state["style_confirmed"]
-        assert [item.product.id for item in state["cart"]] == ["mock-jacket"]
-        state = submit(graph, config, rate_all(state))
-    assert [item.product.id for item in state["cart"]] == ["mock-jacket", "mock-linen"]
-    proposed_ids = [event.product_id for event in state["interactions"] if event.event == "proposal"]
-    assert len(set(proposed_ids)) == len(proposed_ids)
-
-
-def test_invalid_input_to_an_interrupt_can_be_corrected():
-    settings = Settings()
-    graph = build_demo_graph(settings)
-    config = session_config(settings, uuid4().hex)
-    state = graph.invoke(USER, config)
-    state = submit(graph, config, {"ratings": [], "confirmed": True})
-    assert prompt(state)["kind"] == "style_feedback"
-    assert "Approve or deny each" in prompt(state)["error"]
-    state = submit(graph, config, rate_all(state))
-    assert prompt(state)["kind"] == "cart_review"
-
-
-def test_cutoff_extension_renews_search_and_decline_reaches_review(scripted_catalog):
-    settings = Settings(max_proposals_per_window=1)
-    graph = build_scripted_graph(settings, scripted_catalog)
-    config = session_config(settings, uuid4().hex)
-    state = graph.invoke({**USER, "confirmed_style": StyleProfile(taste_profile="Neutral workwear")}, config)
-    assert prompt(state)["kind"] == "extend"
-    assert prompt(state)["reason"] == "proposal_limit"
-    assert state["rejected_item_ids"] == {"mock-logo"}
-    state = submit(graph, config, {"extend": True})
-    assert prompt(state)["kind"] == "extend"
-    assert len(state["cart"]) == 1
-    state = submit(graph, config, {"extend": False})
-    assert prompt(state)["kind"] == "cart_review"
-    assert len(state["cart"]) == 1
-
-
-@pytest.mark.parametrize("reason", ["time_cutoff", "token_cutoff"])
-def test_configured_resource_cutoff_routes_to_extension(reason, monkeypatch):
-    class MeteredModel(MockModel):
+@pytest.mark.parametrize("settings, reason", [
+    (Settings(max_proposals_per_window=1), "proposal_limit"),
+    (Settings(shopping_token_limit=5), "token_cutoff"),
+    (Settings(shopping_time_seconds=1), "time_cutoff"),
+])
+def test_cutoffs_return_to_curator_and_can_be_extended(settings, reason, scripted_catalog, monkeypatch):
+    class Metered(MockModel):
         def generate(self, **kwargs):
             return replace(super().generate(**kwargs), input_tokens=3, output_tokens=2)
 
     if reason == "time_cutoff":
-        ticks = iter([0.0, 0.0, 2.0])
-        monkeypatch.setattr("graph.monotonic", lambda: next(ticks))
-        settings = Settings(shopping_time_seconds=1)
-    else:
-        settings = Settings(shopping_token_limit=5)
-    source = mock_catalog()
-    carts = SimulatedCartTool(source)
-    graph = build_graph(model=MeteredModel(), products=source, images=MockImageSearch(),
-                        verification=carts, retailer_carts=carts, settings=settings)
-    config = session_config(settings, uuid4().hex)
-    state = graph.invoke({**USER, "confirmed_style": StyleProfile(taste_profile="Neutral workwear")}, config)
-    assert prompt(state)["kind"] == "extend"
-    assert prompt(state)["reason"] == reason
-    assert prompt(state)["tokens_used"] >= 5
+        clock = iter(range(1000))
+        monkeypatch.setattr("shopping.monotonic", lambda: next(clock) * 0.6)
+    chat = Chat(scripted_catalog, model=Metered(), settings=settings)
+    chat.say("Go shopping")
+    assert chat.prompt["stop_reason"] == reason
+    assert "keep going" in chat.prompt["messages"][-1]["text"]
+    for _ in range(8):
+        if chat.prompt["stop_reason"] == "categories_filled":
+            break
+        chat.say("Keep going")
+    assert chat.cart_ids == ["mock-knit", "mock-jacket"]
 
 
 @pytest.mark.parametrize(("budget", "size", "category", "reason"), [
-    ("10", "M", "jacket", "budget_full"),
-    ("100", "XXS", "dress", "catalog_exhausted"),
+    ("10", "M", "jacket", "budget_full"), ("100", "XXS", "dress", "catalog_exhausted"),
 ])
-def test_search_exhaustion_and_budget_exhaustion(budget, size, category, reason):
-    settings = Settings()
-    graph = build_demo_graph(settings)
-    config = session_config(settings, uuid4().hex)
-    state = graph.invoke({**USER, "budget": budget, "size": size, "categories": {category: 1},
-                          "confirmed_style": StyleProfile(taste_profile="Vintage")}, config)
-    assert not state["cart"]
-    assert prompt(state)["kind"] == "cart_review"
-    assert prompt(state)["reason"] == reason
+def test_search_and_budget_exhaustion(budget, size, category, reason):
+    chat = Chat(user={**USER, "budget": budget, "size": size, "categories": {category: 1}})
+    chat.say("Go shopping")
+    assert not chat.state["cart"]
+    assert chat.prompt["stop_reason"] == reason
 
 
 def test_both_agents_receive_the_same_style_and_failed_appeal_is_final():
-    class RecordingModel(MockModel):
-        calls = []
+    calls = []
 
+    class Recording(MockModel):
         def generate(self, **kwargs):
-            self.calls.append(kwargs)
+            calls.append(kwargs)
             response = super().generate(**kwargs)
             if kwargs["task"] == "critic_appeal":
                 return replace(response, data={"approved": False, "reason": "The fit is still excessive."})
             return response
 
-    settings = Settings()
-    source = mock_catalog()
-    carts = SimulatedCartTool(source)
-    model = RecordingModel()
-    graph = build_graph(model=model, products=source, images=MockImageSearch(), verification=carts, retailer_carts=carts)
-    config = session_config(settings, uuid4().hex)
     style = StyleProfile(taste_profile="Olive vintage workwear", positive_images=["liked"], negative_images=["disliked"])
-    state = graph.invoke({**USER, "categories": {"jacket": 2}, "confirmed_style": style}, config)
-    assert state["rejected_item_ids"] == {"mock-jacket"}
-    assert state["appealed_item_ids"] == {"mock-jacket"}
-    assert prompt(state)["kind"] == "cart_review"
-    shopper = next(call for call in model.calls if call["task"] == "shopper_propose")
-    critic = next(call for call in model.calls if call["task"] == "critic_judge")
-    assert shopper["images"][:2] == critic["images"][:2]
-    assert shopper["context"]["taste_profile"] == critic["context"]["taste_profile"]
-    assert shopper["instructions"] != critic["instructions"]
-    assert next(call for call in model.calls if call["task"] == "shopper_appeal")["context"]["rejection_reason"]
-    assert [event.event for event in state["interactions"]].count("appeal") == 1
-    assert [event.event for event in state["interactions"]].count("appeal_rejected") == 1
+    chat = Chat(model=Recording(), user={**USER, "categories": {"jacket": 2}}, style=style)
+    chat.say("Go shopping")
+    assert chat.state["rejected_item_ids"] == {"mock-jacket"}
+    proposing = next(call for call in calls if call["task"] == "shopper_propose")
+    judging = next(call for call in calls if call["task"] == "critic_judge")
+    assert proposing["images"][:2] == judging["images"][:2]
+    assert proposing["context"]["taste_profile"] == judging["context"]["taste_profile"]
+    assert proposing["instructions"] != judging["instructions"]
+    assert len(chat.events("appeal")) == len(chat.events("appeal_rejected")) == 1
 
 
-def test_purchaser_drops_unavailable_and_trim_always_progresses(scripted_catalog):
+def test_purchase_drops_unavailable_and_trim_always_progresses(scripted_catalog):
     class Repriced(SimulatedCartTool):
         def verify_item(self, item):
             if item.product.category == "jacket":
                 return Verification(can_add=False)
             return Verification(product=item.product.model_copy(update={"price": Decimal("110")}), can_add=True)
 
-    class UnhelpfulTrimModel(MockModel):
+    class UnhelpfulTrim(MockModel):
         def _respond(self, task, context):
             if task == "critic_trim":
                 return {"remove_ids": ["unrecognized-product"]}
             return super()._respond(task, context)
 
-    settings = Settings()
-    carts = Repriced(scripted_catalog)
-    graph = build_graph(model=UnhelpfulTrimModel(), products=scripted_catalog, images=MockImageSearch(),
-                        verification=carts, retailer_carts=carts)
-    config = session_config(settings, uuid4().hex)
-    state = graph.invoke({**USER, "budget": "150", "categories": {"top": 1, "pants": 1, "jacket": 1},
-                          "confirmed_style": StyleProfile(taste_profile="Vintage workwear")}, config)
-    assert len(state["cart"]) == 3
-    state = submit(graph, config, {"removed_ids": []})
-    state = submit(graph, config, {"action": "purchase"})
-    assert len(state["cart"]) == 1
-    assert state["cart"][0].product.category != "jacket"
-    assert cart_total(state["cart"]) == Decimal("110")
-    assert any(event.event == "budget_trim" for event in state["interactions"])
-    assert len(state["retailer_carts"]) == 1
+    chat = Chat(scripted_catalog, model=UnhelpfulTrim(), carts=Repriced(scripted_catalog),
+                user={**USER, "budget": "150", "categories": {"top": 1, "pants": 1, "jacket": 1}})
+    chat.say("Go shopping")
+    assert len(chat.cart_ids) == 3
+    chat.say("Purchase my cart")
+    assert len(chat.cart_ids) == 1
+    assert cart_total(chat.state["cart"]) == Decimal("110")
+    assert chat.events("budget_trim")
+
+
+def test_agents_are_swappable_and_only_critic_approval_fills_the_cart():
+    def propose(model, tool, style, constraints, cart, excluded, reason):
+        product = next((p for p in tool.products.values() if p.id not in excluded and p.category == "top"), None)
+        return ShopperTurn(proposal=Proposal(product=product, rationale="x")) if product else ShopperTurn(
+            stop_reason="no_match")
+
+    eager = SimpleNamespace(propose=propose, consider_appeal=lambda *args: None)
+    harsh = SimpleNamespace(judge=lambda *args: CriticDecision(approved=False, reason="No"), trim=critic.trim)
+    chat = Chat(agents=Agents(shopper=eager, critic=harsh), settings=Settings(max_proposals_per_window=5))
+    chat.say("Go shopping")
+    assert chat.cart_ids == []
+    assert len(chat.events("rejected")) == 5
+    assert Agents().shopper is shopper
+
+
+def test_curator_recovers_from_bad_actions_and_cannot_loop_forever():
+    base = Agents().curator
+
+    class Stubborn:
+        rewrite_profile = staticmethod(base.rewrite_profile)
+        search_images = staticmethod(base.search_images)
+        calls = 0
+
+        def take_turn(self, model, style, context, suggested):
+            self.calls += 1
+            action = {"type": "teleport"} if self.calls == 1 else {"type": "purchase"}
+            return CuratorTurn.model_validate({"action": action})
+
+    stubborn = Stubborn()
+    chat = Chat(agents=Agents(curator=stubborn), settings=Settings(max_curator_steps=3))
+    assert stubborn.calls == 3
+    assert "stuck" in chat.prompt["messages"][-1]["text"]
+    failures = [message.text for message in chat.state["messages"] if message.role == "tool"]
+    assert "Invalid action" in failures[0] and "cart is empty" in failures[1]

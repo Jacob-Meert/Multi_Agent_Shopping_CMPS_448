@@ -103,7 +103,7 @@ function renderIntake() {
   constraints.append(labelled("Budget (USD)", budget), labelled("Letter size", size));
   form.append(labelled("Style description", description), labelled("Inspiration photos", photos), categories, constraints);
   formControls(form, [
-    element("button", "Find inspiration", { type: "submit" }),
+    element("button", "Start chatting", { type: "submit" }),
     button("Use sample style", () => { description.value = "Neutral vintage workwear with olive layers and a relaxed fit."; }, true),
   ]);
   form.addEventListener("submit", async (event) => {
@@ -140,41 +140,6 @@ function renderIntake() {
   screen.append(form);
 }
 
-function renderStyle(prompt) {
-  heading("Refine your style", prompt.taste_profile);
-  const references = element("div", "", { class: "references", "aria-label": "Current style references" });
-  for (const url of prompt.positive_images) {
-    const thumbnail = image(url, "Current style reference", "");
-    if (thumbnail) references.append(thumbnail);
-  }
-  if (references.children.length) screen.append(references);
-  const form = element("form");
-  const grid = element("div", "", { class: "grid" });
-  const ratings = prompt.images.map((suggestion, index) => {
-    const { container, body } = card(suggestion.description || "Reference image " + (index + 1), "", suggestion.image_url);
-    const assessment = select([["", "Choose a response"], ["yes", "Approve"], ["no", "Deny"]], "");
-    const reason = element("input", "", { type: "text" });
-    body.append(labelled("Image feedback", assessment), labelled("Reason (optional)", reason));
-    grid.append(container);
-    return { suggestion, assessment, reason };
-  });
-  if (ratings.length) form.append(grid);
-  else form.append(element("p", "The mock source has no more references for this session."));
-  const confirm = element("button", "My style is captured", { type: "submit", value: "confirm" });
-  const more = element("button", "Find more references", { type: "submit", value: "more", class: "secondary" });
-  formControls(form, ratings.length ? [confirm, more] : [confirm, button("Start over", renderIntake, true)]);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    resume({
-      confirmed: event.submitter !== more,
-      ratings: ratings.map(({ suggestion, assessment, reason }) => ({
-        image_url: suggestion.image_url, approved: assessment.value === "yes", reason: reason.value.trim(),
-      })),
-    });
-  });
-  screen.append(form);
-}
-
 function cartGrid(cart, options = false) {
   const grid = element("div", "", { class: "grid" });
   const choices = [];
@@ -192,55 +157,77 @@ function cartGrid(cart, options = false) {
   return { grid, choices };
 }
 
-function cartTotal(prompt) {
-  screen.append(element("p", "Cart total " + currency.format(prompt.total), { class: "total" }));
-  const missing = Object.entries(prompt.missing_categories || {});
-  if (missing.length) {
-    screen.append(element("p", "Still requested · " + missing.map(([category, count]) => count + " " + category).join(", "), { class: "note" }));
-  }
-}
-
 function renderPrompt(prompt) {
-  if (prompt.kind === "style_feedback") {
-    renderStyle(prompt);
+  if (prompt.kind === "finished") {
+    heading("Session finished", prompt.message);
+    screen.append(button("Start over", renderIntake));
     return;
   }
-  const reasons = {
-    categories_filled: "Your requested quantities are filled.",
-    budget_full: "The remaining budget could not fit another matching item from the catalog.",
-    catalog_exhausted: "The search ran out of eligible products.",
-    no_match: "The Shopper found no further plausible matches.",
-    proposal_limit: "The search reached its proposal limit.",
-    time_cutoff: "The search reached its time limit.",
-    token_cutoff: "The search reached its token limit.",
-  };
-  const titles = { extend: "Extend the search?", cart_review: "Review your cart", decision: "Ready for checkout?", checkout: "Checkout" };
-  heading(titles[prompt.kind], reasons[prompt.reason]);
-  const { grid, choices } = cartGrid(prompt.cart, prompt.kind === "cart_review");
-  screen.append(grid);
-  cartTotal(prompt);
-  const actions = element("div", "", { class: "actions" });
-  if (prompt.kind === "extend") {
-    actions.append(button("Extend search", () => resume({ extend: true })),
-                   button("Review cart", () => resume({ extend: false }), true));
-  } else if (prompt.kind === "cart_review") {
-    actions.append(button("Save cart review", () => resume({
-      removed_ids: choices.filter(choice => choice.input.value === "remove").map(choice => choice.id),
-    })));
-  } else if (prompt.kind === "decision") {
-    actions.append(button("Prepare checkout", () => resume({ action: "purchase" })),
-                   button("Redo style", () => resume({ action: "redo_style" }), true),
-                   button("Shop again", () => resume({ action: "shop_again" }), true));
-  } else if (prompt.kind === "checkout") {
-    if (prompt.simulated) screen.append(element("p", "Checkout links are simulated.", { class: "note" }));
-    for (const [retailer, url] of Object.entries(prompt.links)) {
-      if (!/^(https?:\/\/|\/demo-checkout\?)/i.test(url)) continue;
-      actions.append(element("a", retailer + " checkout", { href: url, class: "button", target: "_blank", rel: "noopener" }));
-    }
-    if (prompt.unavailable.length) screen.append(element("p", "Checkout links unavailable for " + prompt.unavailable.join(", ") + "."));
-    actions.append(button("Start over", renderIntake, true));
+  heading("Your style curator", prompt.taste_profile);
+  const references = element("div", "", { class: "references", "aria-label": "Current style references" });
+  for (const url of prompt.positive_images) {
+    const thumbnail = image(url, "Current style reference", "");
+    if (thumbnail) references.append(thumbnail);
   }
-  screen.append(actions);
+  if (references.children.length) screen.append(references);
+
+  const log = element("div", "", { class: "chat", role: "log", "aria-label": "Conversation" });
+  for (const { role, text } of prompt.messages) log.append(element("p", text, { class: "bubble " + role }));
+  screen.append(log);
+
+  const form = element("form");
+  const ratings = [];
+  if (prompt.images.length) {
+    const grid = element("div", "", { class: "grid" });
+    prompt.images.forEach((suggestion, index) => {
+      const { container, body } = card(suggestion.description || "Reference image " + (index + 1), "", suggestion.image_url);
+      const assessment = select([["", "Not rated"], ["yes", "Approve"], ["no", "Deny"]], "");
+      assessment.required = false;
+      const reason = element("input", "", { type: "text" });
+      body.append(labelled("Image feedback", assessment), labelled("Reason (optional)", reason));
+      grid.append(container);
+      ratings.push({ suggestion, assessment, reason });
+    });
+    form.append(grid);
+  }
+  const { grid, choices } = cartGrid(prompt.cart, true);
+  form.append(element("h2", "Cart"), grid, element("p", "Cart total " + currency.format(prompt.total) +
+    " of " + currency.format(prompt.budget), { class: "total" }));
+  const missing = Object.entries(prompt.missing_categories);
+  if (missing.length) form.append(element("p", "Still requested · " +
+    missing.map(([category, count]) => count + " " + category).join(", "), { class: "note" }));
+  if (prompt.checkout) {
+    const links = element("div", "", { class: "actions" });
+    if (prompt.checkout.simulated) form.append(element("p", "Checkout links are simulated.", { class: "note" }));
+    for (const [retailer, url] of Object.entries(prompt.checkout.checkout_links)) {
+      if (!/^(https?:\/\/|\/demo-checkout\?)/i.test(url)) continue;
+      links.append(element("a", retailer + " checkout", { href: url, class: "button", target: "_blank", rel: "noopener" }));
+    }
+    form.append(links);
+    if (prompt.checkout.unavailable_retailers.length) form.append(element("p",
+      "Checkout failed for " + prompt.checkout.unavailable_retailers.join(", ") + ". You can retry."));
+  }
+  const text = element("textarea", "", { rows: 2, placeholder: "Message your curator" });
+  form.append(labelled("Message", text));
+  const send = (message) => resume({
+    text: message,
+    ratings: ratings.filter(({ assessment }) => assessment.value).map(({ suggestion, assessment, reason }) => ({
+      image_url: suggestion.image_url, approved: assessment.value === "yes", reason: reason.value.trim(),
+    })),
+    removed_ids: choices.filter(choice => choice.input.value === "remove").map(choice => choice.id),
+  });
+  formControls(form, [
+    element("button", "Send", { type: "submit" }),
+    button("Go shopping", () => send("Go shopping"), true),
+    button("More references", () => send("Show me more references"), true),
+    button("Purchase", () => send("Purchase my cart"), true),
+    button("Finish", () => send("I'm done"), true),
+  ]);
+  form.addEventListener("submit", (event) => { event.preventDefault(); send(text.value.trim()); });
+  text.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); form.requestSubmit(); }
+  });
+  screen.append(form);
 }
 
 function resume(answer) {

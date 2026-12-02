@@ -1,11 +1,11 @@
 from dataclasses import dataclass
 from time import monotonic
 
-from agents import purchaser
 from agents.shopper import choose_product, collect_candidates, shopping_context
 from config import Settings
 from llm import ModelSession, ModelUsage, MultimodalModel
 from schemas import CartItem, Interaction, StyleProfile, UserInput
+from tools import purchase
 from tools.cart import SimulatedCartTool
 from tools.constraints import candidate_issue, cart_total, cutoff_reason, missing_categories
 from tools.product_search import ProductSearchTool
@@ -60,7 +60,7 @@ def run_baseline(
         interactions.append(Interaction(sender="baseline", recipient="user", event="recommendation",
                                         product_id=product.id, detail=choice.rationale))
 
-    final_cart = purchaser.verify(SimulatedCartTool(products), constraints, cart)
+    final_cart = purchase.verify(SimulatedCartTool(products), constraints, cart)
     while cart_total(final_cart) > user.budget:
         final_cart.remove(max(final_cart, key=lambda item: item.product.price))
     return RecommendationRun(cart, final_cart, monotonic() - started, session.usage, interactions)

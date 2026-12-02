@@ -1,0 +1,53 @@
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from claude_model import ClaudeModel, ModelError
+from llm import ImageInput
+from schemas import CuratorTurn
+
+
+def fake_client(stop_reason="end_turn"):
+    calls = []
+
+    def create(**kwargs):
+        calls.append(kwargs)
+        data = {"message": "Going", "action": {"type": "shop", "items": [{"category": "top", "count": 2}]}}
+        return SimpleNamespace(stop_reason=stop_reason, usage=SimpleNamespace(input_tokens=7, output_tokens=3),
+                               content=[SimpleNamespace(type="thinking"),
+                                        SimpleNamespace(type="text", text=json.dumps(data))])
+    return SimpleNamespace(messages=SimpleNamespace(create=create)), calls
+
+
+def ask(client):
+    return ClaudeModel(client=client).generate(
+        task="curator_turn", instructions="Curate", context={"size": "M"},
+        images=[ImageInput("data:image/png;base64,AAAA", "liked"), ImageInput("https://x.test/a.jpg", "denied")],
+        response_schema=CuratorTurn.model_json_schema())
+
+
+def test_request_images_schema_and_usage():
+    client, calls = fake_client()
+    reply = ask(client)
+    assert CuratorTurn.model_validate(reply.data).action.items[0].count == 2
+    assert (reply.input_tokens, reply.output_tokens) == (7, 3)
+    sources = [block["source"] for block in calls[0]["messages"][0]["content"] if block["type"] == "image"]
+    assert sources == [{"type": "base64", "media_type": "image/png", "data": "AAAA"},
+                       {"type": "url", "url": "https://x.test/a.jpg"}]
+    schema = calls[0]["output_config"]["format"]["schema"]
+    request = schema["$defs"]["ItemRequest"]
+    assert set(request["properties"]) == {"category", "count"}  # survives the API's schema limits
+
+
+@pytest.mark.parametrize("reason", ["refusal", "max_tokens"])
+def test_unusable_response_raises(reason):
+    with pytest.raises(ModelError, match=reason):
+        ask(fake_client(reason)[0])
+
+
+def test_only_haiku_is_used(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_MODEL", "other-model")
+    client, calls = fake_client()
+    ask(client)
+    assert calls[0]["model"] == "claude-haiku-5-5"

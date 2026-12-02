@@ -3,6 +3,7 @@
 import argparse
 import json
 import logging
+import os
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,11 +13,11 @@ from uuid import uuid4
 
 from langgraph.types import Command
 
+from claude_model import MODEL, ClaudeModel
 from config import Settings
 from demo import build_demo_graph
 from graph import session_config
 from schemas import UserInput
-from tools.constraints import cart_total
 
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -69,14 +70,14 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
 
             emit({"type": "progress", "message": "Working on your request…"})
             try:
-                for updates in graph.stream(data, config, stream_mode="updates"):
+                for _, updates in graph.stream(data, config, stream_mode="updates", subgraphs=True):
                     for node in updates:
                         message = {
-                            "curator_search": "Looking for style references…",
+                            "search_inspiration": "Looking for style references…",
                             "shopper_propose": "Shopper is exploring the catalog…",
                             "critic_judge": "Critic is reviewing proposals…",
                             "critic_appeal": "Critic is reviewing an appeal…",
-                            "purchaser_verify": "Purchaser is verifying your cart…",
+                            "purchase": "Curator is preparing your checkout…",
                         }.get(node)
                         if message:
                             emit({"type": "progress", "message": message})
@@ -86,19 +87,8 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
                     emit({"type": "result", "session_id": session_id,
                           "interrupt_id": pending.id, "prompt": pending.value})
                 else:
-                    values = snapshot.values
-                    result = values["checkout_result"]
-                    emit({
-                        "type": "result", "session_id": session_id,
-                        "prompt": {
-                            "kind": "checkout",
-                            "cart": [item.model_dump(mode="json") for item in values["cart"]],
-                            "total": str(cart_total(values["cart"])),
-                            "simulated": result.simulated,
-                            "links": result.checkout_links,
-                            "unavailable": result.unavailable_retailers,
-                        },
-                    })
+                    emit({"type": "result", "session_id": session_id, "prompt": {
+                        "kind": "finished", "message": snapshot.values["messages"][-1].text}})
             except Exception:
                 logging.exception("Local workflow failed")
                 emit({"type": "error", "error": "The workflow failed. See the server console for details."})
@@ -141,7 +131,7 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
                     if not pending or pending[0].id != body["interrupt_id"]:
                         self._error(HTTPStatus.CONFLICT, "This prompt is no longer current. Start a new session.")
                         return
-                    config = session_config(settings, session_id, len(snapshot.values["cart"]))
+                    config = session_config(settings, session_id)
                     data = Command(resume={pending[0].id: body["answer"]})
                 self._run(data, session_id, config)
 
@@ -151,9 +141,14 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--mock", action="store_true", help="Use the scripted model and make no API calls.")
     args = parser.parse_args()
     settings = Settings.from_env()
-    graph = build_demo_graph(settings)
+    model = None
+    if os.getenv("ANTHROPIC_API_KEY") and not args.mock:
+        model = ClaudeModel()
+    print(f"Model: {MODEL if model else 'scripted mock'}")
+    graph = build_demo_graph(settings, model)
     with ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(graph, settings)) as server:
         print(f"Mock shopping workflow at http://127.0.0.1:{server.server_port}", flush=True)
         try:

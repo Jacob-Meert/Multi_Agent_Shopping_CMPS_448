@@ -2,14 +2,12 @@ from collections import Counter
 from collections.abc import Iterable
 from hashlib import sha256
 
+from agents.base import CriticAgent
 from llm import ModelSession
-from schemas import CartItem, CheckoutResult, Name, Record, ShoppingConstraints
+from schemas import CartItem, CheckoutResult, Interaction, ShoppingConstraints
+from state import FashionState, constraints_from, style_from
 from tools.cart import CartToolError, RetailerCartTool, VerificationTool
 from tools.constraints import cart_total, size_available
-
-
-class CheckoutOrder(Record):
-    retailers: list[Name]
 
 
 def verify(
@@ -36,7 +34,6 @@ def verify(
 
 
 def checkout(
-    model: ModelSession,
     tool: RetailerCartTool,
     constraints: ShoppingConstraints,
     cart: list[CartItem],
@@ -48,19 +45,7 @@ def checkout(
     for item in cart:
         groups.setdefault(item.product.retailer, []).append(item)
     result = CheckoutResult(simulated=tool.simulated)
-    if not groups:
-        return result
-    order = model.ask(
-        "purchaser_checkout",
-        "Order the existing retailer groups for display by descending item count, "
-        "breaking ties alphabetically. Return the retailer names as provided.",
-        {
-            "constraints": constraints.model_dump(mode="json"),
-            "retailer_item_counts": {retailer: len(items) for retailer, items in groups.items()},
-        },
-        [], CheckoutOrder,
-    ).retailers
-    for retailer in dict.fromkeys([name for name in order if name in groups] + list(groups)):
+    for retailer in sorted(groups, key=lambda name: (-len(groups[name]), name)):
         items = groups[retailer]
         cart_key = sha256(repr((session_id, retailer, [(item.product.id, item.size)
                                                       for item in items])).encode()).hexdigest()
@@ -71,3 +56,25 @@ def checkout(
         except CartToolError:
             result.unavailable_retailers.append(retailer)
     return result
+
+
+def run_purchase(state: FashionState, session: ModelSession, *, critic: CriticAgent,
+                 verification: VerificationTool, retailer_carts: RetailerCartTool) -> FashionState:
+    """The Curator's purchase tool: verify items, have the Critic trim to budget, load retailer carts."""
+    constraints, style = constraints_from(state), style_from(state)
+    interactions = list(state["interactions"])
+    cart = verify(verification, constraints, state["cart"])
+    while cart_total(cart) > constraints.budget:
+        kept = {item.product.id for item in critic.trim(session, style, constraints, cart)}
+        trimmed = [item for item in cart if item.product.id in kept]  # a trim may only remove items
+        if len(trimmed) == len(cart):
+            raise ValueError("The Critic must remove at least one item from an over-budget cart.")
+        interactions += [
+            Interaction(sender="curator", recipient="critic", event="budget_overflow"),
+            Interaction(sender="critic", recipient="curator", event="budget_trim",
+                        detail=str(len(cart) - len(trimmed))),
+        ]
+        cart = trimmed
+    result = checkout(retailer_carts, constraints, cart, state["checkout_session_id"])
+    interactions.append(Interaction(sender="curator", recipient="user", event="checkout_prepared"))
+    return {"cart": cart, "checkout_result": result, "interactions": interactions}

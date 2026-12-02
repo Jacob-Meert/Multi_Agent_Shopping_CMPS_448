@@ -8,27 +8,29 @@ This document is the shared spec for teammates and for any coding agent building
 
 ## 1. Overview
 
-A user provides inspiration photos and/or a text description of a style, plus what they want to buy. Four agents work in a fixed pipeline:
+A user provides inspiration photos and/or a text description of a style, plus what they want to buy. Three agents work in a loop that starts and ends with the Style Curator:
 
-1. **Style Curator** expands the inspiration using Pinterest until the user confirms their style is captured.
+1. **Style Curator** chats with the user throughout. It refines their style using Pinterest, goes shopping when told to, presents the cart, and handles the purchase.
 2. **Shopper** searches for products that roughly match the style and proposes them one at a time.
 3. **Critic** strictly judges each proposed item against the user's style and decides whether it enters the cart.
-4. **Purchaser** verifies the final cart against the user's constraints and loads it into retailer carts. The user completes payment themselves.
+
+When the Shopper/Critic loop finishes, the conversation returns to the **Style Curator** with the new cart. When the user asks to buy, it verifies the cart against the user's constraints and loads it into retailer carts. The user completes payment themselves. Control then stays with the user and Curator, so the user can retry the purchase, refine their style, or shop again.
 
 The user sees one unified cart and never has to visit sites one by one.
 
 ### Why multi-agent
 - **Shopper vs Critic** is an adversarial setup. The Shopper is intentionally loose so it surfaces items the Critic would not have searched for itself. The Critic is strict so that only strong matches reach the user.
-- Each agent has a narrow job, its own prompt, and its own tools, which keeps context small and behavior easier to debug and evaluate.
+- Each agent has its own role, prompt, and tools, which keeps context small and behavior easier to debug and evaluate.
+- The **Curator** is the user-facing agent at both ends of the loop. Retrying a purchase or changing direction continues the same session instead of requiring a separate final agent.
 
 ---
 
 ## 2. Scope and simplifications
 
 - **Sizing:** letter sizes only (S, M, L, etc.). No length or numeric measurements for any clothing.
-- **Payment:** the system never pays. The Purchaser loads retailer carts and returns checkout links.
+- **Payment:** the system never pays. The Style Curator loads retailer carts and returns checkout links.
 - **Persistence:** session only. Everything lives in LangGraph state while the app runs. Nothing is saved to disk.
-- **Model:** all four agents use the **same multimodal model**. They differ only in prompt, context, and tools. Specific model: **TBD**.
+- **Model:** all three agents use the **same multimodal model**. They differ only in prompt, context, and tools. Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API, for the entire repository. The ID is fixed in `claude_model.py` and is not configurable.
 - **Framework:** LangGraph.
 - **UI:** web UI (specific library **TBD**).
 
@@ -43,7 +45,7 @@ The user sees one unified cart and never has to visit sites one by one.
 | Budget | Total for the cart |
 | Size | Letter size (S, M, L, etc.) |
 
-All agents are told these constraints. The **Purchaser has the final say** on whether they are met.
+All agents are told these constraints. The **Style Curator has the final say** on whether they are met.
 
 ---
 
@@ -53,23 +55,33 @@ All agents share one multimodal model. The table summarizes each agent; details 
 
 | Agent | Stance | Main inputs | Main outputs | Talks to |
 |---|---|---|---|---|
-| Style Curator | Collaborative | User inspiration, user approve/deny feedback, removed cart items | Positive image set, text taste profile | User, (feeds) Shopper and Critic |
+| Style Curator | Collaborative on style, rule enforcer at purchase | User inspiration, user approve/deny feedback, removed cart items, final cart, constraints, chat messages | Positive image set, text taste profile, verified per-retailer carts, checkout links | User, (feeds) Shopper and Critic, Critic (budget overflow) |
 | Shopper | Loose, exploratory | Taste profile, positive and negative image sets, constraints, rejection reasons | Item proposals, at most one appeal per item | Critic |
-| Critic | Strict, adversarial | Same as Shopper, plus each proposed item | Approve or reject (with reason), final call on appeals, budget trims | Shopper, Purchaser |
-| Purchaser | Rule enforcer | Final cart, constraints | Verified per-retailer carts, checkout links | Critic (budget overflow), User |
+| Critic | Strict, adversarial | Same as Shopper, plus each proposed item | Approve or reject (with reason), final call on appeals, budget trims | Shopper, Style Curator |
 
 ### 4.1 Style Curator
-**Job:** turn the user's starting inspiration into a confirmed picture of their style.
+**Job:** chat with the user and call tools, one action at a time, until it replies and waits. It captures the user's style, sends the Shopper and Critic shopping on request, and handles the purchase.
+
+**Style curation:**
 
 - Starts from the user's photos and/or text description.
 - Searches Pinterest for more images that match.
 - Shows the images to the user. The user **approves or denies each image**, with an optional reason.
-- Repeats until the **user confirms** their style is represented. There is no minimum image count. The user's confirmation is the only handoff condition.
-- Owns the **text taste profile** and rewrites it whenever new feedback arrives, both during curation and after cart review (section 5, step 4).
+- Repeats for as long as the user wants. There is no minimum image count. The user **telling the Curator to shop** is the only handoff condition.
+- Owns the **text taste profile** and rewrites it whenever new feedback arrives, including image ratings, removed cart items, and preferences stated in chat.
 
 **Outputs:**
 - **Positive image set:** user uploads plus approved Pinterest images. Capped at **20**, oldest dropped first (FIFO). User uploads are not protected from eviction.
 - **Text taste profile:** a written description of the user's taste, updated over time.
+- **Verified per-retailer carts and checkout links** (from purchasing, below).
+
+**Purchasing** (when the user asks to purchase):
+- Checks every item against the specs (letter size available, correct category, can be added to a cart). Items that fail are **dropped silently**.
+- Checks the cart total against the budget. If over budget, sends the cart to the **Critic** to trim, then rechecks.
+- Groups items by retailer and loads **one cart per retailer** behind the scenes (e.g. via Shop MCP).
+- Returns checkout links. The user sees a single unified cart and pays on each retailer's site themselves.
+- Reports any cart-loading failure to the user. The user can then **retry the purchase**, redo style curation, shop again, or finish. These choices are also available after a successful purchase attempt.
+- A retry reruns verification and the budget check, since stock and prices may have changed.
 
 ### 4.2 Shopper
 **Job:** find candidate products and propose them to the Critic one at a time.
@@ -83,18 +95,10 @@ All agents share one multimodal model. The table summarizes each agent; details 
 **Job:** gatekeeper for the cart.
 
 - Prompted to be **strict**. Judges each proposed item against the taste profile, the positive image set, the negative image set, and the constraints.
-- Approve: the item goes into the cart.
+- Approve: the item goes into the cart. This is the **only** way an item enters the cart, enforced in code. The Shopper has no cart access.
 - Reject: the item is dropped and a short reason goes back to the Shopper.
 - Answers at most one appeal per item. Its decision is final.
-- **Budget trim:** if the Purchaser reports the cart is over budget, the Critic decides which items to remove. This happens silently. The user is not shown the trimmed items.
-
-### 4.4 Purchaser
-**Job:** final constraint check and cart loading.
-
-- Checks every item against the specs (letter size available, correct category, can be added to a cart). Items that fail are **dropped silently**.
-- Checks the cart total against the budget. If over budget, sends the cart to the **Critic** to trim, then rechecks.
-- Groups items by retailer and loads **one cart per retailer** behind the scenes (e.g. via Shop MCP).
-- Returns checkout links. The user sees a single unified cart and pays on each retailer's site themselves.
+- **Budget trim:** if the Style Curator reports the cart is over budget, the Critic decides which items to remove. This happens silently. The user is not shown the trimmed items.
 
 ---
 
@@ -102,50 +106,42 @@ All agents share one multimodal model. The table summarizes each agent; details 
 
 ```mermaid
 flowchart TD
-    A[User inputs: inspiration, categories, budget, size] --> B[Style Curator: search Pinterest]
-    B --> C{User approves / denies each image}
-    C -->|not done| B
-    C -->|user confirms style| D[Shopper proposes item]
-    D --> E{Critic}
-    E -->|approve| F[Add to cart]
-    E -->|reject + reason| G{Shopper strongly disagrees?}
-    G -->|no| D
-    G -->|yes, one appeal| H{Critic final decision}
-    H -->|approve| F
-    H -->|reject| D
-    F --> I{Stop condition?}
-    I -->|no| D
-    I -->|cutoff hit| J{User: extend?}
-    J -->|yes| D
-    J -->|no| K
-    I -->|categories filled or budget full| K[User reviews cart: keep / remove]
-    K --> L[Removed items to negative set; Curator rewrites taste profile]
-    L --> M{User: purchase or restart?}
-    M -->|restart: redo style| B
-    M -->|restart: shop again| D
-    M -->|purchase| N[Purchaser: drop items with bad specs]
-    N --> O{Over budget?}
-    O -->|yes| P[Critic silently trims]
-    P --> O
-    O -->|no| Q[Load per-retailer carts, return checkout links]
+    A[User intake: inspiration, categories, budget, size] --> P[Write taste profile]
+    P --> B{Style Curator picks an action}
+    B -->|reply| U[User chats, rates images, removes items]
+    U --> P
+    B -->|search inspiration| S[Pinterest search] --> B
+    B -->|rate images / remove items / record preference| P
+    B -->|shop| D
+    subgraph Shopping
+        D[Shopper proposes item] --> E{Critic}
+        E -->|approve| F[Add to cart]
+        E -->|reject + reason| G{Shopper appeals? once}
+        G -->|no| I
+        G -->|yes| H{Critic final decision}
+        H -->|approve| F
+        H -->|reject| I
+        F --> I{Stop condition?}
+        I -->|no| D
+    end
+    I -->|yes| B
+    B -->|purchase or retry: verify, trim if over budget, load carts| B
+    B -->|finish| R[End session]
 ```
 
 ### Step by step
-1. **Intake.** User gives inspiration (photos and/or text), categories, budget, size.
-2. **Style curation loop.** Curator searches Pinterest, user approves or denies each image (optional reason), Curator updates the positive set and taste profile. Repeats until the user confirms.
-3. **Shopper / Critic loop.** Per item: Shopper proposes, Critic approves or rejects, Shopper may appeal once, Critic decides. Approved items go into the cart.
+1. **Intake.** User gives inspiration (photos and/or text), categories, budget, size. The Curator writes the first taste profile.
+2. **Chat.** The Curator chooses one action at a time: search inspiration, rate images, record a preference, remove items, shop, purchase, finish, or reply. Replying waits for the user. Invalid actions are returned to the Curator as errors, and the number of actions per user message is capped.
+   - The user can also rate images and remove cart items directly in the UI. New feedback always triggers a taste profile rewrite.
+   - Removed items' images go into the **negative image set** (capped at **10**, oldest dropped first). Removed items are not refilled until the user asks to shop again.
+3. **Shopping.** Started when the user tells the Curator to shop. New categories are **added to what is already in the cart** and replace any unfilled request. With no new categories, it continues the open request. Per item: Shopper proposes, Critic approves or rejects, Shopper may appeal once, Critic decides.
    - **Stops when any of these is true:**
      - every requested category is filled
-     - the remaining budget cannot fit another item
-     - a time or token cutoff is reached. In this case the user is shown progress and **asked whether to extend**.
-4. **User review (at the end of the loop).** User marks each cart item keep or remove.
-   - Removed items' images go into the **negative image set** (capped at **10**, oldest dropped first).
-   - The **Style Curator rewrites the taste profile** using the removed items.
-   - Removed items do **not** get refilled automatically. This step only updates what the system has learned.
-5. **Decision.** User chooses:
-   - **Purchase:** go to step 6.
-   - **Restart:** user picks whether to redo style curation (step 2) or just shop again (step 3). Items still in the cart stay in the cart.
-6. **Purchase.** Purchaser drops items with bad specs (silently), sends over-budget carts to the Critic for silent trimming, loads per-retailer carts, and returns checkout links.
+     - the remaining budget cannot fit another item, or no matching products remain
+     - a time, token, or proposal cutoff is reached
+   - Control always returns to the Curator, which presents the cart. After a cutoff it asks whether to continue, and continuing is another shopping trip with the cart and rejections kept.
+4. **Purchase.** Curator drops items with bad specs (silently), sends over-budget carts to the Critic for silent trimming, loads per-retailer carts, and returns checkout links or reports a failure. The conversation then continues, so the user can retry or keep shopping.
+5. **Finish.** The session ends when the user says they are done.
 
 ---
 
@@ -153,18 +149,18 @@ flowchart TD
 
 | From | To | Message | When |
 |---|---|---|---|
-| User | Curator | Inspiration, approve/deny + optional reason, "style confirmed" | Step 2 |
-| Curator | Shopper, Critic | Taste profile, positive set (via shared state) | After step 2, updated after step 4 |
+| User | Curator | Chat, image ratings, cart removals | Any time |
+| Curator | Shopper, Critic | Taste profile, image sets, shopping request (via shared state) | Step 3 |
 | Shopper | Critic | Item proposal | Step 3, each item |
 | Critic | Shopper | Approve, or reject + reason | Step 3, each item |
 | Shopper | Critic | One appeal message (rare) | Step 3, after a reject |
 | Critic | Shopper | Final decision on appeal | Step 3 |
-| User | Curator | Removed items | Step 4 |
-| Purchaser | Critic | Over-budget cart | Step 6 |
-| Critic | Purchaser | Items to remove | Step 6 |
-| Purchaser | User | Unified cart + checkout links | Step 6 |
+| Shopping | Curator | New cart + stop reason | End of step 3 |
+| Curator | Critic | Over-budget cart | Step 4 |
+| Critic | Curator | Items to remove | Step 4 |
+| Curator | User | Unified cart + checkout links, or failure report | Step 4 |
 
-The Curator never talks to the Critic or Purchaser directly. It writes to shared state, which the other agents read.
+The Curator passes style information only through shared state, which the other agents read. Its one direct exchange with the Critic is the budget trim in step 4.
 
 ---
 
@@ -177,6 +173,9 @@ Tools are listed by what they need to do. Specific implementations are **TBD** u
 |---|---|---|
 | `pinterest_search` | Given text queries and/or reference images, return style images with image URLs and source links | Pinterest API (**risk:** access tiers and whether general search is supported need checking), or another image source |
 | `describe_images` | Summarize a set of images into style attributes for the taste profile | Built into the multimodal model, no external tool needed |
+| `verify_item` | Confirm the user's letter size is in stock, the category is right, and the item can be added to a cart | Shop MCP product lookup (**TBD**) |
+| `create_cart` / `add_to_cart` | Create one cart per retailer and add items | Shop MCP (`https://mcp.shop.com`), ideally |
+| `get_checkout_link` | Return the checkout URL for each retailer cart | Shop MCP |
 
 ### Shopper
 | Tool | What it must do | Candidate |
@@ -191,13 +190,6 @@ Tools are listed by what they need to do. Specific implementations are **TBD** u
 
 The Critic does not search. It only judges what the Shopper brings.
 
-### Purchaser
-| Tool | What it must do | Candidate |
-|---|---|---|
-| `verify_item` | Confirm the user's letter size is in stock, the category is right, and the item can be added to a cart | Shop MCP product lookup (**TBD**) |
-| `create_cart` / `add_to_cart` | Create one cart per retailer and add items | Shop MCP (`https://mcp.shop.com`), ideally |
-| `get_checkout_link` | Return the checkout URL for each retailer cart | Shop MCP |
-
 ### Shared
 | Tool | What it must do |
 |---|---|
@@ -208,53 +200,14 @@ The Critic does not search. It only judges what the Shopper brings.
 
 ## 8. Shared state (LangGraph)
 
-A starting point for the state schema. Field names can change.
+The schema lives in `state.py`, with records in `schemas.py`. Main groups: user inputs, conversation (messages and the Curator's current action), style, shopping, usage, and checkout.
 
-```python
-class FashionState(TypedDict):
-    # user inputs
-    inspiration_images: list[str]      # user uploads
-    inspiration_text: str | None
-    categories: dict[str, int]         # e.g. {"top": 2, "jacket": 1}
-    budget: float                      # total cart budget
-    size: str                          # letter size only: "S", "M", "L", ...
+### Graphs
+- **Main** (`graph.py`): `intake`, `curator`, `reply` (the only human-in-the-loop interrupt), `search_inspiration`, `rate_images`, `remove_items`, `update_profile`, `rewrite_profile`, `shop`, `shopping`, `shopping_report`, `purchase`
+- **Shopping subgraph** (`shopping.py`): `start_shopping`, `stop_check`, `shopper_propose`, `critic_judge`, `shopper_appeal`, `critic_appeal`
+- **Purchase tool** (`tools/purchase.py`): run by the Curator's `purchase` node. It is not a separate agent or graph
 
-    # style (owned by Style Curator)
-    positive_images: list[str]         # cap 20, FIFO
-    negative_images: list[str]         # cap 10, FIFO
-    taste_profile: str                 # text taste description
-    style_confirmed: bool
-
-    # shopping
-    cart: list[dict]                   # Critic-approved items
-    rejected_item_ids: set[str]        # never re-propose these
-    current_proposal: dict | None
-    appeal_used: bool                  # per current item
-
-    # limits
-    loop_started_at: float
-    tokens_used: int
-
-    # purchase
-    retailer_carts: dict[str, dict]    # retailer -> cart info
-    checkout_links: list[str]
-```
-
-### Graph nodes
-- `intake`
-- `curator_search`
-- `user_style_feedback` (human-in-the-loop interrupt)
-- `shopper_propose`
-- `critic_judge`
-- `shopper_appeal`
-- `stop_check`
-- `user_extend_prompt` (interrupt)
-- `user_cart_review` (interrupt)
-- `curator_update_profile`
-- `user_decision` (interrupt: purchase / redo style / shop again)
-- `purchaser_verify`
-- `critic_trim`
-- `purchaser_checkout`
+Agents are passed to `build_graph` as `Agents(curator, shopper, critic)`. The contracts are in `agents/base.py`, and any object that matches can be swapped in without changing the graphs.
 
 ---
 
@@ -273,7 +226,7 @@ class FashionState(TypedDict):
 
 ## 10. Run modes
 
-| Mode | Style source | Product source | Purchaser |
+| Mode | Style source | Product source | Purchasing (Style Curator) |
 |---|---|---|---|
 | Demo (live) | Pinterest | Live product search | Real retailer carts, checkout links |
 | Evaluation (offline) | Fixed dataset | Fixed product catalog | Simulated, no real carts |
@@ -285,10 +238,8 @@ The offline mode exists so evaluation runs are repeatable. Dataset and catalog c
 ## 11. Web UI screens
 
 1. **Intake form:** upload photos, text description, categories with counts, budget, size dropdown.
-2. **Style curation:** image grid with approve / deny per image, optional reason box, "My style is captured" button.
-3. **Shopping progress:** status while the Shopper/Critic loop runs. "Extend?" prompt if a cutoff is hit.
-4. **Cart review:** unified cart with keep / remove per item, then a purchase or restart choice (redo style / shop again).
-5. **Checkout:** final unified cart with per-retailer checkout links.
+2. **Chat:** one screen with the conversation, suggested images (approve / deny, optional reason), the cart (keep / remove), checkout links, and shortcut buttons for common requests. Shows progress while the Shopper and Critic work.
+3. **Finished:** end of session.
 
 ---
 
@@ -401,9 +352,9 @@ Implement a Python evaluation script that:
 
 Recommendation quality should be evaluated before simulated user cart
 review, while final constraint satisfaction should also be measured
-after Purchaser verification.
+after Style Curator purchase verification.
 
-The Purchaser will operate in simulated mode during evaluation.
+The Style Curator's purchasing step will operate in simulated mode during evaluation.
 No real retailer carts or purchases will be created.
 
 ### 12.7 Independent Evaluator
@@ -444,9 +395,12 @@ token usage, and API costs.
 
 ## 13. Open items
 
-- Multimodal model choice
+- Allowed Claude models
 - Web UI library
 - Product search source (Shop MCP or something else)
 - Pinterest access method
 - Loop time and token cutoff values
 - Offline dataset and catalog (Jason)
+- Retry behavior: an unchanged cart reuses its idempotency key. Replacing an earlier retailer cart after the cart changes is still undecided
+- Changing size mid-session (currently fixed at intake)
+- Whether already purchased items should leave the cart (the system cannot see payment, so the user would have to report it)

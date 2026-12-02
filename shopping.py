@@ -1,0 +1,128 @@
+"""Shopper/Critic subgraph. The Shopper drives; only a Critic approval adds an item to the cart."""
+
+from time import monotonic
+
+from langgraph.graph import END, START, StateGraph
+
+from agents.base import CriticAgent, ShopperAgent
+from config import Settings
+from llm import ModelSession, MultimodalModel
+from nodes import with_model
+from schemas import CartItem, Interaction
+from state import FashionState, constraints_from, record_proposal, style_from
+from tools.constraints import can_appeal, cutoff_reason, missing_categories, proposal_allowed
+from tools.product_search import ProductSearchTool
+
+
+def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, critic: CriticAgent,
+                         products: ProductSearchTool, settings: Settings):
+    def start_shopping(state: FashionState) -> FashionState:
+        return {"window_started_at": monotonic(), "window_start_tokens": state["tokens_used"],
+                "proposed_count": 0, "stop_reason": None, "unavailable_item_ids": set(),
+                "checkout_result": None, "current_proposal": None, "current_decision": None,
+                "current_appeal": None}
+
+    def shopper_propose(state: FashionState, session: ModelSession) -> FashionState:
+        excluded = state["rejected_item_ids"] | state["unavailable_item_ids"] | state["removed_item_ids"]
+        turn = shopper.propose(session, products, style_from(state), constraints_from(state),
+                               state["cart"], excluded, state["last_rejection_reason"])
+        update: FashionState = {
+            "current_proposal": None, "current_decision": None, "current_appeal": None,
+            "proposed_count": state["proposed_count"] + 1, "stop_reason": turn.stop_reason,
+        }
+        if turn.unavailable_id:
+            update["unavailable_item_ids"] = state["unavailable_item_ids"] | {turn.unavailable_id}
+        if turn.proposal:
+            product = turn.proposal.product
+            if not proposal_allowed(product.id, state["cart"], excluded):
+                raise ValueError("The Shopper returned a duplicate or excluded product.")
+            update["current_proposal"] = turn.proposal
+            update["interactions"] = state["interactions"] + [record_proposal(product)]
+        return update
+
+    def judge(state: FashionState, session: ModelSession, *, final: bool) -> FashionState:
+        proposal = state["current_proposal"]
+        assert proposal is not None
+        initial = state["current_decision"] if final else None
+        decision = critic.judge(
+            session, style_from(state), constraints_from(state), state["cart"], proposal,
+            state["current_appeal"] if final else None, initial.reason if initial else None,
+        )
+        product = proposal.product
+        event = ("appeal_" if final else "") + ("approved" if decision.approved else "rejected")
+        update: FashionState = {
+            "current_decision": decision,
+            "interactions": state["interactions"] + [
+                Interaction(sender="critic", recipient="shopper", event=event, product_id=product.id,
+                            detail=None if decision.approved else decision.reason)
+            ],
+        }
+        if decision.approved:
+            update["cart"] = state["cart"] + [CartItem(product=product, size=state["size"])]
+            if final:
+                update["last_rejection_reason"] = None
+        else:
+            update["last_rejection_reason"] = decision.reason
+            if final:
+                update["rejected_item_ids"] = state["rejected_item_ids"] | {product.id}
+        return update
+
+    def critic_judge(state: FashionState, session: ModelSession) -> FashionState:
+        return judge(state, session, final=False)
+
+    def critic_appeal(state: FashionState, session: ModelSession) -> FashionState:
+        return judge(state, session, final=True)
+
+    def shopper_appeal(state: FashionState, session: ModelSession) -> FashionState:
+        proposal, decision = state["current_proposal"], state["current_decision"]
+        assert proposal is not None and decision is not None
+        product_id = proposal.product.id
+        appeal = None
+        if can_appeal(product_id, state["appealed_item_ids"]):
+            appeal = shopper.consider_appeal(session, style_from(state), constraints_from(state),
+                                             state["cart"], proposal, decision.reason)
+        if not appeal:
+            return {"rejected_item_ids": state["rejected_item_ids"] | {product_id}}
+        if appeal.product_id != product_id:
+            raise ValueError("An appeal must refer to the current proposal.")
+        return {
+            "current_appeal": appeal,
+            "appealed_item_ids": state["appealed_item_ids"] | {product_id},
+            "interactions": state["interactions"] + [
+                Interaction(sender="shopper", recipient="critic", event="appeal",
+                            product_id=product_id, detail=appeal.argument)
+            ],
+        }
+
+    def stop_check(state: FashionState) -> FashionState:
+        elapsed = monotonic() - state["window_started_at"]
+        reason = state["stop_reason"]
+        if not missing_categories(state["categories"], state["cart"]):
+            reason = "categories_filled"
+        reason = reason or cutoff_reason(settings, elapsed, state["tokens_used"] - state["window_start_tokens"],
+                                         state["proposed_count"])
+        if reason is None:
+            return {}
+        return {"stop_reason": reason, "shopping_seconds": state["shopping_seconds"] + elapsed}
+
+    def after_judge(state: FashionState) -> str:
+        return "stop_check" if state["current_decision"].approved else "shopper_appeal"
+
+    graph = StateGraph(FashionState)
+    graph.add_node("start_shopping", start_shopping)
+    graph.add_node("stop_check", stop_check)
+    for node in (shopper_propose, critic_judge, shopper_appeal, critic_appeal):
+        graph.add_node(node.__name__, with_model(model, settings, node))
+    graph.add_edge(START, "start_shopping")
+    graph.add_edge("start_shopping", "stop_check")
+    graph.add_edge("critic_appeal", "stop_check")
+    graph.add_conditional_edges("stop_check", lambda state: END if state["stop_reason"] else "shopper_propose",
+                                [END, "shopper_propose"])
+    graph.add_conditional_edges("shopper_propose",
+                                lambda state: "critic_judge" if state["current_proposal"] else "stop_check",
+                                ["critic_judge", "stop_check"])
+    graph.add_conditional_edges("critic_judge", after_judge, ["stop_check", "shopper_appeal"])
+    graph.add_conditional_edges("shopper_appeal",
+                                lambda state: "critic_appeal" if state["current_appeal"] else "stop_check",
+                                ["critic_appeal", "stop_check"])
+    return graph.compile()

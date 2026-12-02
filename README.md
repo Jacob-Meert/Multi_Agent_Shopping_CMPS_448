@@ -15,9 +15,9 @@ Copy-Item .env.example .env
 
 These commands call the virtual environment's Python directly. If you prefer to use plain `python`, run `.\.venv\Scripts\Activate.ps1` after creating the environment. On macOS or Linux, use `.venv/bin/python` directly or activate it with `source .venv/bin/activate`. Use `cp .env.example .env` to copy the settings file on macOS or Linux.
 
-The `.env` file is optional for the demo. In Git Bash on Windows, activate the environment with `source .venv/Scripts/activate` and run `python app.py`. Open [the local demo](http://127.0.0.1:8000) and select **Use sample style**, or enter a description and upload photos. The fixture supports the categories `top`, `jacket`, `pants`, and `dress`. Rate the suggested images, confirm the style, review the cart, and choose **Prepare checkout** to see the simulated retailer links. A different port can be set with `.\.venv\Scripts\python.exe app.py --port 8001`.
+The `.env` file is optional for the demo. With `ANTHROPIC_API_KEY` set, `app.py` uses Claude Haiku 5.5 (paid calls); `--mock` forces the scripted model. Evaluation uses the mock unless run with `--model claude`. In Git Bash on Windows, activate the environment with `source .venv/Scripts/activate` and run `python app.py`. Open [the local demo](http://127.0.0.1:8000) and select **Use sample style**, or enter a description and upload photos. The fixture supports the categories `top`, `jacket`, `pants`, and `dress`. Chat with the Curator, rate the suggested images, then choose **Go shopping** and **Purchase** (or type the request) to see the simulated retailer links. The scripted Curator matches keywords, for example "shop for 2 pants". A different port can be set with `.\.venv\Scripts\python.exe app.py --port 8001`.
 
-The demo keeps session state in memory. Photos can be PNG, JPEG, WebP, or GIF, up to 7 MB combined. The shopping time and token limits are unset by default. Set `SHOPPING_TIME_SECONDS` or `SHOPPING_TOKEN_LIMIT` in `.env` to exercise those paths. Token cutoffs require token counts from the model adapter. The scripted model reports zero tokens. `SHOPPING_MAX_PROPOSALS` defaults to 20 search turns per window and gives the user the same extend-or-review choice when reached. Extending renews the window while keeping the cart and rejection history. The graph checks resource limits between complete proposal turns. Live adapters should set timeouts on individual requests.
+The demo keeps session state in memory. Photos can be PNG, JPEG, WebP, or GIF, up to 7 MB combined. The shopping time and token limits are unset by default. Set `SHOPPING_TIME_SECONDS` or `SHOPPING_TOKEN_LIMIT` in `.env` to exercise those paths. Token cutoffs require token counts from the model adapter. The scripted model reports zero tokens. `SHOPPING_MAX_PROPOSALS` defaults to 20 search turns per window, after which the Curator asks whether to continue. `CURATOR_MAX_STEPS` caps Curator actions per user message at 8 by default. Continuing renews the window while keeping the cart and rejection history. The graph checks resource limits between complete proposal turns. Live adapters should set timeouts on individual requests.
 
 ## Project structure
 
@@ -25,8 +25,11 @@ The demo keeps session state in memory. Photos can be PNG, JPEG, WebP, or GIF, u
 | --- | --- |
 | `schemas.py`, `state.py` | Validated records and the typed LangGraph state |
 | `config.py`, `llm.py` | Environment settings, shared multimodal protocol, structured responses, and usage accounting |
-| `graph.py` | Sequential orchestration, conditional routes, human interrupts, and in-memory checkpoints |
-| `agents/` | Agent prompts and behavior |
+| `graph.py` | Curator conversation loop, tool nodes, user interrupt, and in-memory checkpoints |
+| `shopping.py` | Shopper/Critic subgraph, usable on its own |
+| `claude_model.py` | Claude API adapter, fixed to Claude Haiku 5.5 |
+| `nodes.py` | Model session and usage accounting for graph nodes |
+| `agents/` | Agent prompts and behavior. `base.py` defines the swappable agent contracts |
 | `tools/` | Provider protocols, JSON catalog adapter, simulated cart tool, and deterministic constraint checks |
 | `demo.py` | Scripted model and fixture loading for the mock tools |
 | `mock_data/` | Pipe-delimited product and inspiration fixtures |
@@ -44,16 +47,15 @@ For a comparison, try **Techwear waterproof black nylon technical vest utility j
 
 | Agent | Entry points | Behavior |
 | --- | --- | --- |
-| Style Curator | `rewrite_profile`, `search_images` | Uses inspiration, approvals, denials, and cart removals to update the style. The graph stores up to 20 positive references and 10 negative references, evicting the oldest first. |
+| Style Curator | `take_turn`, `rewrite_profile`, `search_images` | Chooses one action per step in the conversation, including shopping and purchasing (`tools/purchase.py`). Uses inspiration, approvals, denials, and cart removals to update the style. The graph stores up to 20 positive references and 10 negative references, evicting the oldest first. |
 | Shopper | `propose`, `consider_appeal` | Searches the missing categories and chooses one plausible candidate. It receives the Critic's rejection reason and may appeal once per product. |
 | Critic | `judge`, `trim` | Uses the same style references as the Shopper and a stricter prompt. It makes the final appeal decision and chooses items to trim when verification brings the cart over budget. |
-| Purchaser | `verify`, `checkout` | Checks current category, size, price, and cartability. It groups verified items by retailer and retrieves checkout links. Payment takes place on the retailer's site once a live adapter is integrated. |
 
-The graph applies state updates and enforces final rejections, appeal history, and cart deduplication. It excludes items the user removed during review from subsequent proposals in that session. Both restart paths preserve the items the user kept. The model, products, images, verification, cart adapter, and settings are injected into `build_graph`. Use a unique `session_config` thread ID per workflow, invoke with `UserInput.model_dump()`, and resume with LangGraph `Command` when the graph returns an interrupt. The interrupt payload includes a `kind` so a UI can choose the corresponding form. [LangGraph interrupt documentation](https://docs.langchain.com/oss/python/langgraph/interrupts)
+The graph applies state updates and enforces final rejections, appeal history, and cart deduplication. It excludes items the user removed during review from subsequent proposals in that session. Shopping again preserves the items the user kept. To swap an agent, pass `Agents(shopper=my_shopper)` with any module or object that has the functions in `agents/base.py`. The model, products, images, verification, cart adapter, and settings are injected into `build_graph`. Use a unique `session_config` thread ID per workflow, invoke with `UserInput.model_dump()`, and resume with LangGraph `Command` when the graph returns an interrupt. Each interrupt is a `chat` payload, and the answer is a `UserMessage`. [LangGraph interrupt documentation](https://docs.langchain.com/oss/python/langgraph/interrupts)
 
 ## Connect a provider
 
-1. **Model** — Implement `MultimodalModel.generate` in a new adapter. Convert the task, instructions, context, and role-labelled images to the provider's format. Return structured data and input/output token counts in `ModelResponse`. All four agents receive the same adapter instance. For estimated API cost, return the cost directly or configure the input and output rates per million tokens.
+1. **Model** — Implement `MultimodalModel.generate` in a new adapter. Convert the task, instructions, context, and role-labelled images to the provider's format. Return structured data and input/output token counts in `ModelResponse`. All three agents receive the same adapter instance. For estimated API cost, return the cost directly or configure the input and output rates per million tokens.
 2. **Product search** — Implement `ProductSearchTool.search` and `get_product_details`. Normalize categories and letter sizes, use stable unique IDs across retailers, and honor exclusions, size, maximum price, and result limits. The Shopper calls details after selecting a candidate. The offline JSON adapter uses this same interface.
 3. **Inspiration search** — Implement `ImageSearchTool.search` with text and image references. Return image URLs, source URLs, and optional descriptions. Use the exclusion set to skip references already seen.
 4. **Verification and carts** — Implement `VerificationTool.verify_item`, `RetailerCartTool.create_cart`, and `get_checkout_link`. Return authoritative current product details with cartability for the requested size. Create one cart per group, honor the idempotency key on retries, and raise `CartToolError` for a recoverable checkout failure.
@@ -75,7 +77,7 @@ The default export is `evaluation/results/comparison.json`. Use `--output` for a
 | Owner | Independently implementable work |
 | --- | --- |
 | Model and Critic | Choose the shared multimodal model, implement its adapter and usage reporting, tune strict review and rare appeals, and propose time/token cutoffs from measured runs. |
-| Style Curator and UI | Select Pinterest or another image source, build its adapter, and choose the web UI framework. Use the existing interrupt payloads to connect the screens. |
+| Style Curator and UI | Select Pinterest or another image source, build its adapter, and choose the web UI framework. Use the `chat` interrupt payload to connect the screen. |
 | Shopper | Select Shop MCP or another product source, implement search and details, and tune search queries and exploratory selection. |
-| Purchaser | Select and test a retailer cart integration, implement stock/category/cartability checks, and verify retailer checkout link retrieval. |
+| Purchasing | Select and test a retailer cart integration, implement stock/category/cartability checks, and verify retailer checkout link retrieval. |
 | Jason / evaluation | Pick the fixed dataset, map it to `Product`, refine the reference criteria, and run the controlled comparison with the selected model. |

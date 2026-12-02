@@ -87,10 +87,10 @@ def test_demo_uses_style_fixture_for_distinct_inspiration_and_carts():
         references = state["__interrupt__"][0].value["images"]
         assert references[0]["description"].lower().startswith(style.replace("-", " "))
         state = graph.invoke(Command(resume={
-            "confirmed": True,
+            "text": "Go shopping",
             "ratings": [{"image_url": image["image_url"], "approved": True} for image in references],
         }), config)
-        assert state["__interrupt__"][0].value["kind"] == "cart_review"
+        assert state["__interrupt__"][0].value["kind"] == "chat"
         assert len(state["cart"]) == 2
         cart_ids = {item.product.id for item in state["cart"]}
         assert expected_top in cart_ids
