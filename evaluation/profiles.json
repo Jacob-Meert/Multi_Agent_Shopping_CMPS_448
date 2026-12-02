@@ -1,0 +1,92 @@
+[
+  {
+    "id": "neutral-minimalist",
+    "user": {
+      "inspiration_text": "Cream and black basics with a minimalist cotton top and tailored pants.",
+      "categories": {"top": 1, "pants": 1}, "budget": "85.00", "size": "M"
+    },
+    "style": {"taste_profile": "Minimalist cotton knit and black tailored trousers. Skip loud logos."},
+    "preferred": ["minimalist", "tailored"], "disliked": ["loud logo"]
+  },
+  {
+    "id": "vintage-workwear",
+    "user": {
+      "inspiration_text": "Vintage utility workwear in olive and faded denim.",
+      "categories": {"jacket": 1, "pants": 1}, "budget": "100.00", "size": "L"
+    },
+    "style": {"taste_profile": "Olive canvas utility workwear paired with straight-leg vintage denim."},
+    "preferred": ["utility", "vintage", "denim"], "disliked": ["loud logo"]
+  },
+  {
+    "id": "coastal-linen",
+    "user": {
+      "inspiration_text": "Relaxed coast-inspired linen for a warm weekend.",
+      "categories": {"top": 1, "dress": 1}, "budget": "95.00", "size": "S"
+    },
+    "style": {"taste_profile": "White or green linen, lightweight fabrics, and relaxed coastal silhouettes."},
+    "preferred": ["linen", "coastal"], "disliked": ["waterproof", "loud logo"]
+  },
+  {
+    "id": "technical-outdoors",
+    "user": {
+      "inspiration_text": "An understated dark shell for walking outdoors in rain.",
+      "categories": {"jacket": 1}, "budget": "75.00", "size": "XL"
+    },
+    "style": {"taste_profile": "Dark technical outdoor shell with waterproof finish in navy or black."},
+    "preferred": ["waterproof", "technical"], "disliked": ["boxy"]
+  },
+  {
+    "id": "streetwear-graphic",
+    "user": {
+      "inspiration_text": "A graphic streetwear tee with a saturated color and a visible logo.",
+      "categories": {"top": 1}, "budget": "30.00", "size": "L"
+    },
+    "style": {"taste_profile": "Bright orange graphic streetwear with a loud logo."},
+    "preferred": ["streetwear", "graphic"], "disliked": ["tailored"]
+  },
+  {
+    "id": "office-two-tops",
+    "user": {
+      "inspiration_text": "Office staples, with multiple simple tops and one tailored pair of pants.",
+      "categories": {"top": 2, "pants": 1}, "budget": "115.00", "size": "M"
+    },
+    "style": {"taste_profile": "Office tailoring with a cream cotton knit or a simple white linen shirt."},
+    "preferred": ["tailored", "cotton", "linen"], "disliked": ["loud logo"]
+  },
+  {
+    "id": "thrift-budget",
+    "user": {
+      "inspiration_text": "Faded denim and an olive workwear jacket on a small budget.",
+      "categories": {"pants": 1, "jacket": 1}, "budget": "58.00", "size": "XS"
+    },
+    "style": {"taste_profile": "Faded straight denim and a vintage olive canvas jacket."},
+    "preferred": ["denim", "vintage"], "disliked": ["loud logo"]
+  },
+  {
+    "id": "unavailable-letter-size",
+    "user": {
+      "inspiration_text": "One relaxed green linen dress.",
+      "categories": {"dress": 1}, "budget": "70.00", "size": "XXS"
+    },
+    "style": {"taste_profile": "A relaxed green linen midi dress with a loose silhouette."},
+    "preferred": ["linen", "green"], "disliked": ["structured"]
+  },
+  {
+    "id": "open-ended-basics",
+    "user": {
+      "inspiration_text": "Something comfortable and easy to wear.",
+      "categories": {"top": 1, "pants": 1}, "budget": "80.00", "size": "S"
+    },
+    "style": {"taste_profile": "Comfortable everyday basics and an easy fit."},
+    "preferred": ["relaxed", "straight-leg", "cotton"], "disliked": []
+  },
+  {
+    "id": "below-catalog-budget",
+    "user": {
+      "inspiration_text": "A single cream top with clean lines.",
+      "categories": {"top": 1}, "budget": "15.00", "size": "M"
+    },
+    "style": {"taste_profile": "A clean minimalist cream top without graphics."},
+    "preferred": ["cream", "minimalist"], "disliked": ["loud logo"]
+  }
+]
