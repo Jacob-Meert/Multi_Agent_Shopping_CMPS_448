@@ -275,10 +275,13 @@ Shop MCP needs no key.
 
 ## 10. Run modes
 
-| Mode | Style source | Product source | Purchasing (Style Curator) |
-|---|---|---|---|
-| Demo (live) | Serper web image search | Live product search | Real retailer carts, checkout links |
-| Evaluation (offline) | Fixed dataset | Fixed product catalog | Simulated, no real carts |
+| Mode | Taste profile | Inspiration images | Products | Purchasing (Style Curator) | Model |
+|---|---|---|---|---|---|
+| Mock demo (`python -m fashion.api.server`) | Built by the user chatting with the Curator | Mock fixture (`data/mock/`) | Mock catalog (`data/mock/`) | Simulated, no real carts | Scripted mock, or Haiku 5.5 if `ANTHROPIC_API_KEY` is set and `--mock` is not passed |
+| Live demo (`--live`) | Built by the user chatting with the Curator | Serper web image search (mock images without `SERPER_API_KEY`) | Shop MCP | Real retailer carts and checkout links via Shop MCP | Same as the mock demo |
+| Evaluation (offline, `python -m evaluation.evaluate`) | Handwritten (`evaluation/profiles.json`), Curator skipped | Not used | Fixed catalog via `--catalog` (**TBD**; mock catalog until chosen) | Simulated, no real carts | Scripted mock by default, Haiku 5.5 with `--model claude` |
+
+The choices are independent: the model can be swapped in any mode, and only the evaluation uses handwritten profiles.
 
 The offline mode exists so evaluation runs are repeatable. Dataset and catalog choice: **TBD (owned by Jason)**.
 
