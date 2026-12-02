@@ -218,6 +218,10 @@ All three `view_*` tools live in `fashion/models/vision.py`, the only agent code
 |---|---|
 | `cart_total` / `remaining_budget` (`fashion/core/rules.py`) | Compute the cart total and remaining budget. Plain code, not an LLM |
 | `candidate_issue` (`fashion/core/rules.py`) | Hard-rule check used by the Shopper (to filter candidates) and the Critic (to reject before the model call): category still needed, size available, within remaining budget |
+| `missing_categories` (`fashion/core/rules.py`) | What is still left to buy. Shopping stops when it is empty |
+| `proposal_allowed` (`fashion/core/rules.py`) | Block re-proposing an item that is already in the cart or was rejected or removed |
+| `can_appeal` (`fashion/core/rules.py`) | Allow at most one appeal per item |
+| `append_fifo` (`fashion/core/rules.py`) | Keep the liked (20) and disliked (10) style lists capped, dropping the oldest first |
 
 ---
 
