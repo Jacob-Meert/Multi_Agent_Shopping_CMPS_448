@@ -63,7 +63,7 @@ All agents share one multimodal model. The table summarizes each agent; details 
 
 **Decision:** during shopping, the model views a clothing image **at most once per session**. That view produces a detailed text description, and every later step uses the text. **Do not add images to any other agent call without checking with the team.**
 
-**Why:** images are expensive input, and the earlier design resent them on every call. With up to 20 positive and 10 negative images, and a Shopper plus a Critic call for every proposal, style images would be resent dozens of times per shopping trip, before appeals. Now they are sent zero times while shopping.
+**Why:** images are expensive input. The earlier design kept the style references as images (up to 20 liked and 10 disliked) and resent them with every Shopper and Critic call, so a single shopping trip could send them dozens of times, before appeals. Now they are stored as text descriptions, so no style images are sent while shopping; the only images viewed during shopping are product photos, each once, when first proposed.
 
 | Image | Viewed when | What agents use afterwards |
 |---|---|---|
