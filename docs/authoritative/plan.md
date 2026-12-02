@@ -190,7 +190,7 @@ The Curator passes style information only through shared state, which the other 
 
 ## 7. Tools
 
-Tools are listed by their names in the code. External tools are interfaces in `fashion/providers/`; the real adapters (Pinterest, Shop MCP) are **TBD** unless noted.
+Tools are listed by their names in the code. External tools are interfaces in `fashion/providers/`; the real adapters (Pinterest, Shop MCP) are **TBD** unless noted. All three `view_*` tools live in `fashion/models/vision.py`, the only agent code that sends images to the model.
 
 ### Style Curator
 | Tool | What it must do | Implementations |
@@ -210,8 +210,6 @@ Tools are listed by their names in the code. External tools are interfaces in `f
 
 ### Critic
 The Critic has no tools. It judges each proposal's text against the taste profile and the liked and disliked style descriptions with the shared model (`critic.judge`, text only). It does not search; it only judges what the Shopper brings.
-
-All three `view_*` tools live in `fashion/models/vision.py`, the only agent code that sends images to the model.
 
 ### Shared
 | Tool | What it must do |
