@@ -95,7 +95,11 @@
     .note { color: var(--muted); font-size: .9rem; }
     .total { margin-top: 1rem; font-weight: 650; }
     #error { white-space: pre-wrap; color: #982e30; margin-bottom: 1rem; }
-    #status { padding: .65rem .85rem; background: #e8ebdf; border-radius: .4rem; margin-bottom: 1rem; }
+    #status { display: flex; align-items: center; gap: .65rem; padding: .65rem .85rem; background: #e8ebdf; border-radius: .4rem; margin-bottom: 1rem; }
+    .spinner { flex: none; width: 1.15rem; height: 1.15rem; border: .18rem solid rgb(70 82 60 / 25%); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
     #status:empty, #error:empty { display: none; }
   </style>
   <script src="/app.js" defer></script>

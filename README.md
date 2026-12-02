@@ -120,7 +120,7 @@ The frontend is the plain HTML and JavaScript UI in [`frontend/`](frontend/). It
 | `POST` | `/api/resume` | Answer the current prompt: `{ session_id, interrupt_id, answer }` |
 | `GET` | `/demo-checkout` | Placeholder page behind simulated checkout links |
 
-Both `POST` endpoints stream newline-delimited JSON (`application/x-ndjson`): `progress` events while agents work, then the next `chat` interrupt payload for the screen to render. Each answer is a `UserMessage`.
+Both `POST` endpoints stream newline-delimited JSON (`application/x-ndjson`): `progress` events (`agent` and `message`) as each agent step starts, which the page shows next to a spinner, then the next `chat` interrupt payload for the screen to render. Each answer is a `UserMessage`.
 
 **Run it.** Start the server (`python -m fashion.api.server --mock`) and open http://127.0.0.1:8000. Edit the files in `frontend/` and refresh; there is nothing to rebuild.
 

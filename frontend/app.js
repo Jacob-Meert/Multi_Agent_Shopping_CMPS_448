@@ -263,11 +263,27 @@ function resume(answer) {
   return request("/api/resume", { session_id: sessionId, interrupt_id: interruptId, answer });
 }
 
+// A spinner with the agent that is running right now. It stays up while agents hand off to each other
+// and is cleared only when the whole request has finished.
+function showStatus(agent, message) {
+  const spinner = document.createElement("span");
+  spinner.className = "spinner";
+  spinner.setAttribute("aria-hidden", "true");
+  const text = document.createElement("span");
+  if (agent) {
+    const name = document.createElement("strong");
+    name.textContent = agent;
+    text.append(name, ": ");
+  }
+  text.append(message);
+  statusLine.replaceChildren(spinner, text);
+}
+
 async function request(path, body) {
   errorLine.textContent = "";
   const controls = [...screen.querySelectorAll("button, input, select, textarea")];
   controls.forEach(control => { control.disabled = true; });
-  statusLine.textContent = "Working on your request…";
+  showStatus("Curator", "Reading your message…");
   try {
     const response = await fetch(path, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -284,7 +300,7 @@ async function request(path, body) {
       while ((end = buffer.indexOf("\n")) >= 0) {
         const event = JSON.parse(buffer.slice(0, end));
         buffer = buffer.slice(end + 1);
-        if (event.type === "progress") statusLine.textContent = event.message;
+        if (event.type === "progress") showStatus(event.agent, event.message);
         if (event.type === "inspiration") addToBoard(event.image);
         if (event.type === "error") throw new Error(event.error);
         if (event.type === "result") {

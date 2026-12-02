@@ -25,6 +25,25 @@ from fashion.core.schemas import UserInput
 WEB = Path(__file__).resolve().parents[2] / "frontend"
 MAX_REQUEST_BYTES = 10 * 1024 * 1024
 
+# Who is working, and on what, when each graph node starts. Nodes not listed (routing, bookkeeping,
+# the reply interrupt) keep the previous label, so the spinner never names an agent that already finished.
+ACTIVITIES = {
+    "intake": ("Curator", "Reading your message…"),
+    "view_photos": ("Curator", "Looking at your photos…"),
+    "curator": ("Curator", "Deciding what to do next…"),
+    "rewrite_profile": ("Curator", "Updating your style profile…"),
+    "update_profile": ("Curator", "Updating your style profile…"),
+    "search_inspiration": ("Curator", "Searching for inspiration photos…"),
+    "remove_images": ("Curator", "Updating your inspiration board…"),
+    "remove_items": ("Curator", "Updating your cart…"),
+    "shopper_propose": ("Shopper", "Searching stores and viewing a product…"),
+    "critic_judge": ("Critic", "Judging the Shopper's proposal…"),
+    "shopper_appeal": ("Shopper", "Deciding whether to appeal…"),
+    "critic_appeal": ("Critic", "Reviewing the Shopper's appeal…"),
+    "sync_store_carts": ("Store carts", "Syncing store carts…"),
+    "purchase": ("Curator", "Verifying your cart and preparing checkout links…"),
+}
+
 
 def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
     # Serializing graph invocations prevents a stale browser submission from resuming twice.
@@ -70,23 +89,14 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
                     except (BrokenPipeError, ConnectionResetError):
                         connected = False
 
-            emit({"type": "progress", "message": "Working on your request…"})
+            emit({"type": "progress", "agent": "Curator", "message": "Reading your message…"})
             try:
-                for _, mode, chunk in graph.stream(data, config, stream_mode=["updates", "custom"], subgraphs=True):
+                for _, mode, chunk in graph.stream(data, config, stream_mode=["tasks", "custom"], subgraphs=True):
                     if mode == "custom":  # a photo the Curator just approved
                         emit({"type": "inspiration", "image": chunk["inspiration"]})
-                        continue
-                    for node in chunk:
-                        message = {
-                            "view_photos": "Curator is viewing your photos…",
-                            "search_inspiration": "Curator updated your inspiration board…",
-                            "shopper_propose": "Shopper is exploring the catalog…",
-                            "critic_judge": "Critic is reviewing proposals…",
-                            "critic_appeal": "Critic is reviewing an appeal…",
-                            "purchase": "Curator is preparing your checkout…",
-                        }.get(node)
-                        if message:
-                            emit({"type": "progress", "message": message})
+                    elif "input" in chunk and chunk["name"] in ACTIVITIES:  # a node is starting
+                        agent, message = ACTIVITIES[chunk["name"]]
+                        emit({"type": "progress", "agent": agent, "message": message})
                 snapshot = graph.get_state(config)
                 if snapshot.interrupts:
                     pending = snapshot.interrupts[0]

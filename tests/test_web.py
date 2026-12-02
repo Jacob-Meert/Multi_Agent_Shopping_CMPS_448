@@ -3,7 +3,7 @@ from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from threading import Thread
 
-from fashion.api.server import make_handler
+from fashion.api.server import ACTIVITIES, make_handler
 from fashion.core.config import Settings
 from fashion.demo import build_demo_graph
 
@@ -26,6 +26,7 @@ def test_local_web_api_streams_the_workflow_and_guards_stale_prompts():
                     connection.close()
 
             streamed = []
+            agents = []
 
             def post(path, payload):
                 status, data = call("POST", path, payload)
@@ -34,6 +35,7 @@ def test_local_web_api_streams_the_workflow_and_guards_stale_prompts():
                 assert events[0]["type"] == "progress"
                 assert events[-1]["type"] == "result", events
                 streamed.extend(event["image"] for event in events if event["type"] == "inspiration")
+                agents.append([event["agent"] for event in events if event["type"] == "progress"])
                 return events[-1]
 
             assert b"Style &amp; Cart" in call("GET", "/")[1]
@@ -50,6 +52,9 @@ def test_local_web_api_streams_the_workflow_and_guards_stale_prompts():
             assert "Send a message" in invalid["prompt"]["error"]
             shopped = post("/api/resume", resume(invalid, text="Go shopping", style_confirmed=True))
             assert len(shopped["prompt"]["cart"]) == 1
+            working = agents[-1]
+            assert working[0] == "Curator" and "Shopper" in working and "Critic" in working
+            assert working.index("Shopper") < working.index("Critic")
             assert call("POST", "/api/resume", resume(first, text="Go shopping"))[0] == 409
             checkout = post("/api/resume", resume(shopped, text="Purchase my cart"))
             assert checkout["prompt"]["checkout"]["simulated"]
@@ -60,3 +65,9 @@ def test_local_web_api_streams_the_workflow_and_guards_stale_prompts():
         finally:
             server.shutdown()
             worker.join(timeout=5)
+
+
+def test_every_progress_label_names_a_real_graph_node():
+    graph = build_demo_graph(Settings()).get_graph(xray=1)
+    nodes = {name.split(":")[-1] for name in graph.nodes}
+    assert set(ACTIVITIES) <= nodes
