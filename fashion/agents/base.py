@@ -6,7 +6,7 @@ from typing import Any, Protocol
 from fashion.agents import critic, curator, shopper
 from fashion.agents.shopper import ShopperTurn
 from fashion.models.base import ModelSession
-from fashion.core.schemas import Appeal, CartItem, CriticDecision, CuratorTurn, ImageFeedback, InspirationImage
+from fashion.core.schemas import Appeal, CartItem, CriticDecision, CuratorTurn, InspirationImage
 from fashion.core.schemas import Proposal, ShoppingConstraints, StyleProfile, StyleReference, UserInput
 from fashion.providers.images import ImageSearchTool
 from fashion.providers.products import ProductSearchTool
@@ -16,11 +16,9 @@ class CuratorAgent(Protocol):
     def take_turn(self, model: ModelSession, style: StyleProfile, context: dict[str, Any]) -> CuratorTurn: ...
 
     def rewrite_profile(self, model: ModelSession, intake: UserInput, style: StyleProfile | None = None,
-                        ratings: list[ImageFeedback] | None = None, removed: list[CartItem] | None = None,
                         note: str | None = None, uploads: list[StyleReference] | None = None) -> str: ...
 
-    def search_images(self, tool: ImageSearchTool, query: str, style: StyleProfile,
-                      reviewed: set[str]) -> list[InspirationImage]: ...
+    def search_images(self, tool: ImageSearchTool, query: str, reviewed: set[str]) -> list[InspirationImage]: ...
 
 
 class ShopperAgent(Protocol):

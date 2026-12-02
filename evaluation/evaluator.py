@@ -90,7 +90,7 @@ def objective(
     return {
         "category_fulfillment_rate": Measurement(fulfilled_quantity(user.categories, cart),
                                                   sum(user.categories.values())),
-        "budget_compliance": Measurement(int(cart_total(cart) <= user.budget), 1),
+        "budget_compliance": Measurement(int(user.budget is None or cart_total(cart) <= user.budget), 1),
         "size_compliance": Measurement(sum(item.size == user.size and size_available(item.product, user.size)
                                            for item in cart), len(cart)),
         "product_validity": Measurement(sum(valid(item.product) for item in cart), len(cart)),

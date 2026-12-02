@@ -24,9 +24,12 @@ class Record(BaseModel):
 
 
 class ShoppingConstraints(Record):
-    categories: dict[Category, Annotated[int, Field(gt=0, strict=True)]] = Field(min_length=1)
-    budget: Money
-    size: LetterSize
+    """What the Curator has learned from the chat. None means the user has not said."""
+
+    categories: dict[Category, Annotated[int, Field(gt=0, strict=True)]] = Field(default_factory=dict)
+    budget: Money | None = None
+    size: LetterSize | None = None
+    request: str = ""  # specifics in the user's words, for the Shopper's query
 
     @field_validator("categories", mode="before")
     @classmethod
@@ -49,7 +52,8 @@ class UserInput(ShoppingConstraints):
         return self
 
     def constraints(self) -> ShoppingConstraints:
-        return ShoppingConstraints(categories=self.categories, budget=self.budget, size=self.size)
+        return ShoppingConstraints(categories=self.categories, budget=self.budget, size=self.size,
+                                   request=self.request)
 
 
 class Product(Record):
@@ -62,6 +66,8 @@ class Product(Record):
     image_urls: list[Name] = Field(default_factory=list)
     product_url: Name
     retailer: Name
+    selected: dict[str, str] = Field(default_factory=dict)  # the exact options that would be bought
+    seller_domain: str = ""
 
 
 class StyleReference(Record):
@@ -69,27 +75,20 @@ class StyleReference(Record):
 
     image_url: str
     description: Name
-    reason: str = ""  # the user's own words
 
 
 class StyleProfile(Record):
     taste_profile: Name
     liked: list[StyleReference] = Field(default_factory=list)
-    disliked: list[StyleReference] = Field(default_factory=list)
 
 
 class InspirationImage(Record):
     image_url: Name
     source_url: Name
+    thumbnail_url: str = ""  # used when the site blocks the full image
     caption: str = ""
     summary: str = ""  # written by the Curator when it views the image
     description: str = ""
-
-
-class ImageFeedback(Record):
-    image_url: Name
-    approved: bool
-    reason: str = ""
 
 
 class Proposal(Record):
@@ -110,7 +109,7 @@ class Appeal(Record):
 
 class CartItem(Record):
     product: Product
-    size: LetterSize
+    size: LetterSize | None
     appearance: str = ""
 
 
@@ -120,16 +119,17 @@ class Message(Record):
 
 
 class UserMessage(Record):
-    """One user turn. The UI may attach image ratings or cart removals to the chat text."""
+    """One user turn. The UI may attach photos X'd off the board or cart removals to the chat text."""
 
     text: str = ""
-    ratings: list[ImageFeedback] = Field(default_factory=list)
+    removed_images: list[Name] = Field(default_factory=list)  # image URLs
     removed_ids: list[Name] = Field(default_factory=list)
+    style_confirmed: bool = False  # the Go shopping button
 
     @model_validator(mode="after")
     def require_content(self) -> "UserMessage":
-        if not (self.text.strip() or self.ratings or self.removed_ids):
-            raise ValueError("Send a message, an image rating, or a cart removal.")
+        if not (self.text.strip() or self.removed_images or self.removed_ids or self.style_confirmed):
+            raise ValueError("Send a message, or remove a photo or cart item.")
         return self
 
 
@@ -143,15 +143,9 @@ class SearchInspiration(Record):
     query: Name
 
 
-class NumberedRating(Record):
-    number: Annotated[int, Field(ge=1)]  # position in the suggested images
-    approved: bool
-    reason: str = ""
-
-
-class RateImages(Record):
-    type: Literal["rate_images"]
-    ratings: list[NumberedRating] = Field(min_length=1)
+class RemoveImages(Record):
+    type: Literal["remove_images"]
+    numbers: list[Annotated[int, Field(ge=1)]] = Field(min_length=1)  # positions on the board
 
 
 class UpdateProfile(Record):
@@ -173,7 +167,9 @@ class Shop(Record):
     type: Literal["shop"]
     # Items to find in addition to the cart. None continues the outstanding request.
     items: list[ItemRequest] | None = None
+    request: str = ""  # specifics such as "black oversized hoodie, no logo"
     budget: Money | None = None
+    size: LetterSize | None = None
 
 
 class Purchase(Record):
@@ -184,7 +180,7 @@ class Finish(Record):
     type: Literal["finish"]
 
 
-CuratorAction = Reply | SearchInspiration | RateImages | UpdateProfile | RemoveItems | Shop | Purchase | Finish
+CuratorAction = Reply | SearchInspiration | RemoveImages | UpdateProfile | RemoveItems | Shop | Purchase | Finish
 
 
 class CuratorTurn(Record):
@@ -202,12 +198,15 @@ class RetailerCart(Record):
     retailer: Name
     items: list[CartItem]
     simulated: bool
+    checkout_url: str = ""  # the store's page where the user reviews and pays
+    warnings: list[str] = Field(default_factory=list)
 
 
 class CheckoutResult(Record):
     retailer_carts: dict[str, RetailerCart] = Field(default_factory=dict)
     checkout_links: dict[str, str] = Field(default_factory=dict)
     unavailable_retailers: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)  # merchant notices the user must see
     simulated: bool
 
 

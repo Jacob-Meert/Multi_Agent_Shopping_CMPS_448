@@ -25,12 +25,15 @@ def test_local_web_api_streams_the_workflow_and_guards_stale_prompts():
                 finally:
                     connection.close()
 
+            streamed = []
+
             def post(path, payload):
                 status, data = call("POST", path, payload)
                 assert status == 200
                 events = [json.loads(line) for line in data.splitlines()]
                 assert events[0]["type"] == "progress"
                 assert events[-1]["type"] == "result", events
+                streamed.extend(event["image"] for event in events if event["type"] == "inspiration")
                 return events[-1]
 
             assert b"Style &amp; Cart" in call("GET", "/")[1]
@@ -38,14 +41,14 @@ def test_local_web_api_streams_the_workflow_and_guards_stale_prompts():
             first = post("/api/start", {"inspiration_text": "Neutral workwear", "categories": {"top": 1},
                                         "budget": "50.00", "size": "M"})
             assert first["prompt"]["kind"] == "chat"
-            assert first["prompt"]["images"]
+            assert first["prompt"]["images"] == streamed
 
             def resume(stage, **answer):
                 return {"session_id": stage["session_id"], "interrupt_id": stage["interrupt_id"], "answer": answer}
 
             invalid = post("/api/resume", resume(first, text=""))
             assert "Send a message" in invalid["prompt"]["error"]
-            shopped = post("/api/resume", resume(invalid, text="Go shopping"))
+            shopped = post("/api/resume", resume(invalid, text="Go shopping", style_confirmed=True))
             assert len(shopped["prompt"]["cart"]) == 1
             assert call("POST", "/api/resume", resume(first, text="Go shopping"))[0] == 409
             checkout = post("/api/resume", resume(shopped, text="Purchase my cart"))

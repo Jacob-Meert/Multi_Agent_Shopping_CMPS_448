@@ -1,9 +1,11 @@
 from decimal import Decimal
 from typing import TypedDict
 
+from fashion.core.config import LIKED_LIMIT
+from fashion.core.rules import append_fifo
 from fashion.models.base import ModelUsage
-from fashion.core.schemas import Appeal, CartItem, CheckoutResult, CriticDecision, CuratorAction, ImageFeedback
-from fashion.core.schemas import InspirationImage, Interaction, Message, Product, Proposal, ShoppingConstraints, StyleProfile, StyleReference
+from fashion.core.schemas import Appeal, CartItem, CheckoutResult, CriticDecision, CuratorAction
+from fashion.core.schemas import InspirationImage, Interaction, Message, Product, Proposal, RetailerCart, ShoppingConstraints, StyleProfile, StyleReference
 
 
 class FashionState(TypedDict, total=False):
@@ -11,8 +13,9 @@ class FashionState(TypedDict, total=False):
     inspiration_images: list[str]
     inspiration_text: str | None
     categories: dict[str, int]
-    budget: Decimal
-    size: str
+    budget: Decimal | None
+    size: str | None
+    request: str
     confirmed_style: StyleProfile  # Optional entry point for controlled evaluation.
 
     # Conversation
@@ -21,15 +24,15 @@ class FashionState(TypedDict, total=False):
     curator_steps: int  # actions since the user last spoke
 
     # Style Curator
-    liked: list[StyleReference]
-    disliked: list[StyleReference]
+    liked: list[StyleReference]  # user uploads, or a preset style
     taste_profile: str
-    suggested_images: list[InspirationImage]
+    style_confirmed: bool  # set only by the user's button; unlocks shopping
+    board: list[InspirationImage]  # photos the Curator approved and the user kept
+    board_changed: bool  # not yet written into the profile
     reviewed_image_urls: set[str]
-    pending_ratings: list[ImageFeedback]  # feedback not yet written into the profile
-    pending_removed: list[CartItem]
     pending_note: str | None
     removed_item_ids: set[str]
+    appearances: dict[str, str]  # product ID to the Shopper's description, so no photo is viewed twice
 
     # Shopping
     cart: list[CartItem]
@@ -53,18 +56,21 @@ class FashionState(TypedDict, total=False):
 
     # Purchase (Curator)
     checkout_session_id: str
+    retailer_carts: dict[str, RetailerCart]  # store carts, kept matching the cart
+    unsynced_stores: list[str]
     checkout_result: CheckoutResult | None  # cleared when the cart changes
 
 
 def constraints_from(state: FashionState) -> ShoppingConstraints:
-    return ShoppingConstraints(categories=state["categories"], budget=state["budget"], size=state["size"])
+    return ShoppingConstraints(categories=state["categories"], budget=state["budget"], size=state["size"],
+                               request=state.get("request", ""))
 
 
 def style_from(state: FashionState) -> StyleProfile:
     return StyleProfile(
         taste_profile=state["taste_profile"],
-        liked=state["liked"],
-        disliked=state["disliked"],
+        liked=append_fifo(state["liked"], (StyleReference(image_url=image.image_url, description=image.description)
+                                           for image in state.get("board", [])), LIKED_LIMIT),
     )
 
 

@@ -12,7 +12,9 @@ from fashion.pipeline.graph import build_graph
 from fashion.models.base import ModelResponse, MultimodalModel
 from fashion.core.schemas import InspirationImage, Product
 from fashion.providers.carts import SimulatedCartTool
+from fashion.providers.images import ImageSearchTool
 from fashion.providers.products import CatalogProductSearch
+from fashion.providers.shop_mcp import ShopMCPTool
 
 
 MOCK_DATA = Path(__file__).resolve().parents[1] / "data" / "mock"
@@ -56,7 +58,7 @@ class MockImageSearch:
                 for row in DictReader(data, delimiter="|")
             ]
 
-    def search(self, query: str, reference_images: list[str], exclude_urls: set[str]) -> list[InspirationImage]:
+    def search(self, query: str, exclude_urls: set[str]) -> list[InspirationImage]:
         tokens = findall(r"[a-z0-9]+", query.lower())
         words = set(tokens)
         phrase = " " + " ".join(tokens) + " "
@@ -71,6 +73,11 @@ class MockImageSearch:
         return [image for image, _ in sorted(unseen, key=relevance, reverse=True)[:6]]
 
 
+def _style_words(profile: str) -> str:
+    """The style sentences only, so an image search never carries sizes, budgets, or shopping requests."""
+    return ". ".join(part for part in profile.split(". ") if not search(r"\$|\bsize\b|\b(need|find|buy)\b|\b\d+\b", part))
+
+
 class MockModel:
     """Scripted responses exercise the graph and rubric locally without model calls to a provider."""
 
@@ -81,9 +88,9 @@ class MockModel:
     def _curator_turn(self, context: dict) -> dict:
         """Keyword routing stands in for a model reading the conversation."""
         messages = context["messages"]
-        if not messages:
-            return {"message": "Here are some references for your style. Rate them, or tell me to go shopping.",
-                    "action": {"type": "search_inspiration", "query": context["taste_profile"]}}
+        if len(messages) < 2 and not (messages and messages[0]["role"] != "user"):
+            return {"message": "Here are some references for your style. X any you don't like, then press Go shopping when the style looks right.",
+                    "action": {"type": "search_inspiration", "query": _style_words(context["taste_profile"]) or "everyday"}}
         last = messages[-1]
         if last["role"] == "tool":
             text = last["text"]
@@ -92,7 +99,7 @@ class MockModel:
                 more = (" The search hit its limit. Should I keep going?" if context["stop_reason"] in
                         ("time_cutoff", "token_cutoff", "proposal_limit") else "")
                 return {"message": f"Your cart has {names}.{more}", "action": {"type": "reply"}}
-            if text.startswith("search_inspiration") and len(messages) == 2:
+            if text.startswith("search_inspiration") and len(messages) <= 3:
                 return {"action": {"type": "reply"}}
             return {"message": text.partition(": ")[2] or text, "action": {"type": "reply"}}
         if last["role"] == "curator":
@@ -106,16 +113,28 @@ class MockModel:
         elif search(r"\b(purchase|buy|checkout|check out|retry)\b", said):
             action = {"type": "purchase"}
         elif search(r"\b(shop|shopping|keep going)\b", said):
+            if not context["style_confirmed"]:
+                return {"message": "Press Go shopping when my understanding of your style looks right.",
+                        "action": {"type": "reply"}}
             wanted = [{"category": name, "count": int(count)} for count, name in
                       findall(r"(\d+) (top|jacket|pants|dress)", said)]
-            budget = search(r"budget (?:of |to )?\$?(\d+)", said)
-            action = {"type": "shop", "items": wanted or None, "budget": budget and budget[1]}
-        elif search(r"\b(more|references|inspiration)\b", said):
-            action = {"type": "search_inspiration", "query": context["taste_profile"]}
+            everything = " ".join(message["text"].lower() for message in messages if message["role"] == "user")
+            if not wanted and not context["missing_categories"] and not context["cart"]:
+                wanted = [{"category": name, "count": int(count) if count.isdigit() else 1} for count, name in
+                          findall(r"\b(\d+|an?) (top|jacket|pants|dress)", everything)]
+                if not wanted:
+                    return {"message": "What should I look for, and in what size?", "action": {"type": "reply"}}
+            budget = search(r"(?:budget (?:of |to )?|under )\$?(\d+)", said) or (
+                context["budget"] is None and search(r"(?:budget (?:of |to )?|under )\$?(\d+)", everything))
+            size = context["size"] is None and search(r"size (x{0,2}[sl]|m)\b", everything)
+            action = {"type": "shop", "items": wanted or None, "budget": budget[1] if budget else None,
+                      "size": size[1] if size else None}
+        elif search(r"\b(more|refine|references|inspiration)\b|from the board", said):
+            action = {"type": "search_inspiration", "query": _style_words(context["taste_profile"]) or "everyday"}
         elif search(r"\b(like|love|hate|prefer|avoid|no)\b", said):
             action = {"type": "update_profile", "note": last["text"]}
         else:
-            return {"message": "Noted. Ask for more references, tell me to shop, or purchase your cart.",
+            return {"message": "Noted. Ask me to refine the photos, or press Go shopping.",
                     "action": {"type": "reply"}}
         return {"action": action}
 
@@ -130,21 +149,18 @@ class MockModel:
             description = {"garments": [garment], "palette": "", "proportions_and_layering": "", "aesthetic": "",
                            "formality": "", "season": "", "uncertain": "Scripted description."}
             if task == "view_product":
-                return description
+                return {"promising": True, "reason": "Fixture item.", "description": description}
             if task == "view_upload":
                 return {"description": description}
             return {"matches": True, "summary": text, "description": description}
         if task == "curator_profile":
             profile = context["previous_profile"] or context["inspiration_text"] or "Style from uploaded inspiration."
-            for feedback in context["image_feedback"]:
-                label = "Approved" if feedback["approved"] else "Denied"
-                profile += f" {label} reference"
-                profile += f" ({feedback['reason']})." if feedback["reason"] else "."
-            for product in context["removed_products"]:
-                profile += f" Removed {product['name']} from the cart."
-            if context["user_note"]:
-                profile += f" {context['user_note']}"
+            note = context["user_note"]
+            if note and note not in profile and search(r"\b(like|love|hate|prefer|avoid|no|menswear|womenswear)\b", note.lower()):
+                profile += f" {note}"
             return {"taste_profile": profile}
+        if task == "shopper_query":
+            return {"category": next(iter(context["missing_categories"])), "query": context["taste_profile"]}
         if task in ("shopper_propose", "baseline_select"):
             candidate = context["candidates"][0]
             return {"product_id": candidate["id"], "rationale": "A plausible match from the fixture catalog."}
@@ -177,8 +193,10 @@ class MockModel:
         raise ValueError(f"No mock response for task {task!r}.")
 
 
-def build_demo_graph(settings: Settings, model: MultimodalModel | None = None):
-    products = mock_catalog()
-    carts = SimulatedCartTool(products)
-    return build_graph(model=model or MockModel(), products=products, images=MockImageSearch(),
+def build_demo_graph(settings: Settings, model: MultimodalModel | None = None, shop: ShopMCPTool | None = None,
+                     images: ImageSearchTool | None = None):
+    """Mock providers, or live products, checkouts, and inspiration when a shop and image search are given."""
+    products = shop or mock_catalog()
+    carts = shop or SimulatedCartTool(products)
+    return build_graph(model=model or MockModel(), products=products, images=images or MockImageSearch(),
                        verification=carts, retailer_carts=carts, settings=settings)

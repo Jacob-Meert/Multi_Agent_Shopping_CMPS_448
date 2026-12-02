@@ -39,7 +39,7 @@ def run_baseline(
             break
         if cutoff_reason(settings, monotonic() - started, session.usage.total_tokens, turn):
             break
-        candidates, _ = collect_candidates(products, style, constraints, cart, excluded)
+        candidates, _ = collect_candidates(products, style, constraints, cart, excluded, style.taste_profile)
         if not candidates:
             break
         choice = choose_product(
@@ -61,6 +61,6 @@ def run_baseline(
                                         product_id=product.id, detail=choice.rationale))
 
     final_cart = purchase.verify(SimulatedCartTool(products), constraints, cart)
-    while cart_total(final_cart) > user.budget:
+    while user.budget is not None and cart_total(final_cart) > user.budget:
         final_cart.remove(max(final_cart, key=lambda item: item.product.price))
     return RecommendationRun(cart, final_cart, monotonic() - started, session.usage, interactions)

@@ -7,7 +7,7 @@ from pydantic import TypeAdapter
 
 from fashion.agents.base import Agents
 from fashion.models.claude import MODEL, ClaudeModel
-from fashion.core.config import DISLIKED_LIMIT, LIKED_LIMIT, Settings
+from fashion.core.config import LIKED_LIMIT, Settings
 from fashion.demo import MockModel, mock_catalog
 from evaluation.baseline import RecommendationRun, run_baseline
 from evaluation.evaluator import EvaluationProfile, IndependentEvaluator, Measurement
@@ -32,7 +32,7 @@ def run_multi_agent(
     simulated = SimulatedCartTool(products)
     agents = Agents()
     shopping = build_shopping_graph(model=model, shopper=agents.shopper, critic=agents.critic,
-                                    products=products, settings=settings)
+                                    products=products, retailer_carts=simulated, settings=settings)
 
     def buy(state, session):
         return run_purchase(state, session, critic=agents.critic, verification=simulated, retailer_carts=simulated)
@@ -94,7 +94,6 @@ def run_comparison(
     for profile in profiles:
         style = profile.style.model_copy(update={
             "liked": append_fifo([], profile.style.liked, LIKED_LIMIT),
-            "disliked": append_fifo([], profile.style.disliked, DISLIKED_LIMIT),
         })
         profile = profile.model_copy(update={"style": style})
         runs = {
