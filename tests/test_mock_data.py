@@ -3,13 +3,13 @@ from decimal import Decimal
 
 from langgraph.types import Command
 
-from agents.critic import judge
-from config import Settings
-from demo import MockImageSearch, MockModel, build_demo_graph, mock_catalog
-from graph import session_config
-from llm import ModelSession
-from schemas import Proposal, ShoppingConstraints, StyleProfile
-from tools.product_search import ProductQuery
+from fashion.agents.critic import judge
+from fashion.core.config import Settings
+from fashion.demo import MockImageSearch, MockModel, build_demo_graph, mock_catalog
+from fashion.pipeline.graph import session_config
+from fashion.models.base import ModelSession
+from fashion.core.schemas import Proposal, ShoppingConstraints, StyleProfile
+from fashion.providers.products import ProductQuery
 
 
 def test_mock_catalog_covers_categories_price_bands_and_sizes():

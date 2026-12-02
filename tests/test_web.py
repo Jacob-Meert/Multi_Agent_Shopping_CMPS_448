@@ -3,9 +3,9 @@ from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from threading import Thread
 
-from app import make_handler
-from config import Settings
-from demo import build_demo_graph
+from fashion.api.server import make_handler
+from fashion.core.config import Settings
+from fashion.demo import build_demo_graph
 
 
 def test_local_web_api_streams_the_workflow_and_guards_stale_prompts():

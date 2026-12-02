@@ -30,7 +30,7 @@ The user sees one unified cart and never has to visit sites one by one.
 - **Sizing:** letter sizes only (S, M, L, etc.). No length or numeric measurements for any clothing.
 - **Payment:** the system never pays. The Style Curator loads retailer carts and returns checkout links.
 - **Persistence:** session only. Everything lives in LangGraph state while the app runs. Nothing is saved to disk.
-- **Model:** all three agents use the **same multimodal model**. They differ only in prompt, context, and tools. Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API, for the entire repository. The ID is fixed in `claude_model.py` and is not configurable.
+- **Model:** all three agents use the **same multimodal model**. They differ only in prompt, context, and tools. Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API, for the entire repository. The ID is fixed in `fashion/models/claude.py` and is not configurable.
 - **Framework:** LangGraph.
 - **UI:** web UI (specific library **TBD**).
 
@@ -72,7 +72,7 @@ All agents share one multimodal model. The table summarizes each agent; details 
 | Product photo | Once, when first proposed (main photo only; other candidates are not viewed) | `appearance` text on the proposal and cart item |
 
 Rules for anyone changing the code:
-- `vision.py` is the only shopping-agent code that may send images to the model. The Shopper, Critic, Curator conversation, taste profile rewrite, appeals, and budget trim send text only (`images=[]`).
+- `fashion/models/vision.py` is the only shopping-agent code that may send images to the model. The Shopper, Critic, Curator conversation, taste profile rewrite, appeals, and budget trim send text only (`images=[]`).
 - The **user** still sees the real inspiration images and product photos. URLs are kept for display, duplicate checks, and image search references, not for later model calls.
 - Descriptions state only what is visible, and list unclear details as uncertain. The user's approval and reason are stored separately from the description.
 - The Shopper and Critic receive the full liked and disliked descriptions. An image affects shopping only after the user rates it or removes the item.
@@ -195,7 +195,7 @@ Tools are listed by what they need to do. Specific implementations are **TBD** u
 | Tool | What it must do | Candidate |
 |---|---|---|
 | `pinterest_search` | Given text queries and/or reference images, return style images with image URLs and source links | Pinterest API (**risk:** access tiers and whether general search is supported need checking), or another image source |
-| `view_uploads` / `view_inspiration` / `view_product` | View an image once and return a detailed text description | `vision.py`, using the shared model. The only agent code that sends images |
+| `view_uploads` / `view_inspiration` / `view_product` | View an image once and return a detailed text description | `fashion/models/vision.py`, using the shared model. The only agent code that sends images |
 | `verify_item` | Confirm the user's letter size is in stock, the category is right, and the item can be added to a cart | Shop MCP product lookup (**TBD**) |
 | `create_cart` / `add_to_cart` | Create one cart per retailer and add items | Shop MCP (`https://mcp.shop.com`), ideally |
 | `get_checkout_link` | Return the checkout URL for each retailer cart | Shop MCP |
@@ -223,14 +223,14 @@ The Critic does not search. It only judges what the Shopper brings.
 
 ## 8. Shared state (LangGraph)
 
-The schema lives in `state.py`, with records in `schemas.py`. Main groups: user inputs, conversation (messages and the Curator's current action), style, shopping, usage, and checkout.
+The schema lives in `fashion/core/state.py`, with records in `fashion/core/schemas.py`. Main groups: user inputs, conversation (messages and the Curator's current action), style, shopping, usage, and checkout.
 
 ### Graphs
-- **Main** (`graph.py`): `intake`, `view_photos`, `curator`, `reply` (the only human-in-the-loop interrupt), `search_inspiration`, `rate_images`, `remove_items`, `update_profile`, `rewrite_profile`, `shop`, `shopping`, `shopping_report`, `purchase`
-- **Shopping subgraph** (`shopping.py`): `start_shopping`, `stop_check`, `shopper_propose`, `critic_judge`, `shopper_appeal`, `critic_appeal`
-- **Purchase tool** (`tools/purchase.py`): run by the Curator's `purchase` node. It is not a separate agent or graph
+- **Main** (`fashion/pipeline/graph.py`): `intake`, `view_photos`, `curator`, `reply` (the only human-in-the-loop interrupt), `search_inspiration`, `rate_images`, `remove_items`, `update_profile`, `rewrite_profile`, `shop`, `shopping`, `shopping_report`, `purchase`
+- **Shopping subgraph** (`fashion/pipeline/shopping.py`): `start_shopping`, `stop_check`, `shopper_propose`, `critic_judge`, `shopper_appeal`, `critic_appeal`
+- **Purchase tool** (`fashion/pipeline/purchase.py`): run by the Curator's `purchase` node. It is not a separate agent or graph
 
-Agents are passed to `build_graph` as `Agents(curator, shopper, critic)`. The contracts are in `agents/base.py`, and any object that matches can be swapped in without changing the graphs.
+Agents are passed to `build_graph` as `Agents(curator, shopper, critic)`. The contracts are in `fashion/agents/base.py`, and any object that matches can be swapped in without changing the graphs.
 
 ---
 

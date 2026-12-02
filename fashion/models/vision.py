@@ -7,8 +7,8 @@ from typing import TypeVar
 
 from pydantic import Field
 
-from llm import ImageInput, ModelError, ModelSession
-from schemas import InspirationImage, Name, Product, Record, StyleReference
+from fashion.models.base import ImageInput, ModelError, ModelSession
+from fashion.core.schemas import InspirationImage, Name, Product, Record, StyleReference
 
 
 Item = TypeVar("Item")

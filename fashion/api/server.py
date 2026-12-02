@@ -13,14 +13,14 @@ from uuid import uuid4
 
 from langgraph.types import Command
 
-from claude_model import MODEL, ClaudeModel
-from config import Settings
-from demo import build_demo_graph
-from graph import session_config
-from schemas import UserInput
+from fashion.models.claude import MODEL, ClaudeModel
+from fashion.core.config import Settings
+from fashion.demo import build_demo_graph
+from fashion.pipeline.graph import session_config
+from fashion.core.schemas import UserInput
 
 
-WEB = Path(__file__).resolve().parent / "web"
+WEB = Path(__file__).resolve().parents[2] / "frontend"
 MAX_REQUEST_BYTES = 10 * 1024 * 1024
 
 

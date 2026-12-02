@@ -2,11 +2,11 @@ from decimal import Decimal
 
 import pytest
 
-from config import Settings
-from demo import MockModel, mock_catalog
+from fashion.core.config import Settings
+from fashion.demo import MockModel, mock_catalog
 from evaluation.evaluate import run_comparison
 from evaluation.evaluator import EvaluationProfile, Rating, objective, quality
-from schemas import CartItem, StyleProfile, StyleReference, UserInput
+from fashion.core.schemas import CartItem, StyleProfile, StyleReference, UserInput
 
 
 def test_quality_metrics_and_empty_recommendations():

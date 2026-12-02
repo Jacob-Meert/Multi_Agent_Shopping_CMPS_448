@@ -3,13 +3,13 @@
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from agents import critic, curator, shopper
-from agents.shopper import ShopperTurn
-from llm import ModelSession
-from schemas import Appeal, CartItem, CriticDecision, CuratorTurn, ImageFeedback, InspirationImage
-from schemas import Proposal, ShoppingConstraints, StyleProfile, StyleReference, UserInput
-from tools.image_search import ImageSearchTool
-from tools.product_search import ProductSearchTool
+from fashion.agents import critic, curator, shopper
+from fashion.agents.shopper import ShopperTurn
+from fashion.models.base import ModelSession
+from fashion.core.schemas import Appeal, CartItem, CriticDecision, CuratorTurn, ImageFeedback, InspirationImage
+from fashion.core.schemas import Proposal, ShoppingConstraints, StyleProfile, StyleReference, UserInput
+from fashion.providers.images import ImageSearchTool
+from fashion.providers.products import ProductSearchTool
 
 
 class CuratorAgent(Protocol):

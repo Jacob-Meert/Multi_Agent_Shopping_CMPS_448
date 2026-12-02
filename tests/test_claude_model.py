@@ -3,9 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from claude_model import ClaudeModel
-from llm import ImageInput, ModelError
-from schemas import CuratorTurn
+from fashion.models.claude import ClaudeModel
+from fashion.models.base import ImageInput, ModelError
+from fashion.core.schemas import CuratorTurn
 
 
 def fake_client(stop_reason="end_turn"):

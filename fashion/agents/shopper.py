@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 from typing import Any
 
-from llm import ModelSession, style_text
-from schemas import Appeal, CartItem, Name, Product, Proposal, Record, ShoppingConstraints, StyleProfile
-from tools.constraints import candidate_issue, missing_categories, proposal_allowed, remaining_budget, size_available
-from tools.product_search import ProductQuery, ProductSearchTool
+from fashion.models.base import ModelSession, style_text
+from fashion.core.schemas import Appeal, CartItem, Name, Product, Proposal, Record, ShoppingConstraints, StyleProfile
+from fashion.core.rules import candidate_issue, missing_categories, proposal_allowed, remaining_budget, size_available
+from fashion.providers.products import ProductQuery, ProductSearchTool
 
 
 class ProductChoice(Record):

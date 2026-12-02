@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from schemas import InspirationImage
+from fashion.core.schemas import InspirationImage
 
 
 class ImageSearchTool(Protocol):

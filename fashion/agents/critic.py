@@ -1,6 +1,6 @@
-from llm import ModelSession, style_text
-from schemas import Appeal, CartItem, CriticDecision, Name, Proposal, Record, ShoppingConstraints, StyleProfile
-from tools.constraints import candidate_issue, cart_total, remaining_budget
+from fashion.models.base import ModelSession, style_text
+from fashion.core.schemas import Appeal, CartItem, CriticDecision, Name, Proposal, Record, ShoppingConstraints, StyleProfile
+from fashion.core.rules import candidate_issue, cart_total, remaining_budget
 
 
 class BudgetTrim(Record):

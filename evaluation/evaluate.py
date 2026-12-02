@@ -5,21 +5,21 @@ from time import monotonic
 
 from pydantic import TypeAdapter
 
-from agents.base import Agents
-from claude_model import MODEL, ClaudeModel
-from config import DISLIKED_LIMIT, LIKED_LIMIT, Settings
-from demo import MockModel, mock_catalog
+from fashion.agents.base import Agents
+from fashion.models.claude import MODEL, ClaudeModel
+from fashion.core.config import DISLIKED_LIMIT, LIKED_LIMIT, Settings
+from fashion.demo import MockModel, mock_catalog
 from evaluation.baseline import RecommendationRun, run_baseline
 from evaluation.evaluator import EvaluationProfile, IndependentEvaluator, Measurement
 from evaluation.evaluator import collaboration, objective, performance, quality
-from graph import initial_state
-from llm import ModelSession, MultimodalModel
-from nodes import with_model
-from shopping import build_shopping_graph
-from tools.cart import SimulatedCartTool
-from tools.constraints import append_fifo
-from tools.purchase import run_purchase
-from tools.product_search import CatalogProductSearch, ProductSearchTool
+from fashion.pipeline.graph import initial_state
+from fashion.models.base import ModelSession, MultimodalModel
+from fashion.pipeline.nodes import with_model
+from fashion.pipeline.shopping import build_shopping_graph
+from fashion.providers.carts import SimulatedCartTool
+from fashion.core.rules import append_fifo
+from fashion.pipeline.purchase import run_purchase
+from fashion.providers.products import CatalogProductSearch, ProductSearchTool
 
 
 DIRECTORY = Path(__file__).resolve().parent

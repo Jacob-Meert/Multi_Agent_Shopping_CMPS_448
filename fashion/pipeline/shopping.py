@@ -4,15 +4,15 @@ from time import monotonic
 
 from langgraph.graph import END, START, StateGraph
 
-from agents.base import CriticAgent, ShopperAgent
-from config import Settings
-from llm import ModelSession, MultimodalModel
-from nodes import with_model
-from schemas import CartItem, Interaction
-from state import FashionState, constraints_from, record_proposal, style_from
-from tools.constraints import can_appeal, cutoff_reason, missing_categories, proposal_allowed
-from tools.product_search import ProductSearchTool
-from vision import view_product
+from fashion.agents.base import CriticAgent, ShopperAgent
+from fashion.core.config import Settings
+from fashion.models.base import ModelSession, MultimodalModel
+from fashion.pipeline.nodes import with_model
+from fashion.core.schemas import CartItem, Interaction
+from fashion.core.state import FashionState, constraints_from, record_proposal, style_from
+from fashion.core.rules import can_appeal, cutoff_reason, missing_categories, proposal_allowed
+from fashion.providers.products import ProductSearchTool
+from fashion.models.vision import view_product
 
 
 def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, critic: CriticAgent,

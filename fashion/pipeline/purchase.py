@@ -2,12 +2,12 @@ from collections import Counter
 from collections.abc import Iterable
 from hashlib import sha256
 
-from agents.base import CriticAgent
-from llm import ModelSession
-from schemas import CartItem, CheckoutResult, Interaction, ShoppingConstraints
-from state import FashionState, constraints_from, style_from
-from tools.cart import CartToolError, RetailerCartTool, VerificationTool
-from tools.constraints import cart_total, size_available
+from fashion.agents.base import CriticAgent
+from fashion.models.base import ModelSession
+from fashion.core.schemas import CartItem, CheckoutResult, Interaction, ShoppingConstraints
+from fashion.core.state import FashionState, constraints_from, style_from
+from fashion.providers.carts import CartToolError, RetailerCartTool, VerificationTool
+from fashion.core.rules import cart_total, size_available
 
 
 def verify(

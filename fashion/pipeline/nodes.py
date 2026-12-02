@@ -1,8 +1,8 @@
 from collections.abc import Callable
 
-from config import Settings
-from llm import ModelSession, MultimodalModel
-from state import FashionState
+from fashion.core.config import Settings
+from fashion.models.base import ModelSession, MultimodalModel
+from fashion.core.state import FashionState
 
 
 ModelNode = Callable[[FashionState, ModelSession], FashionState]

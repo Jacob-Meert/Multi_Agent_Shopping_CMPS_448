@@ -1,7 +1,7 @@
 import pytest
 
-from demo import mock_catalog
-from tools.product_search import CatalogProductSearch
+from fashion.demo import mock_catalog
+from fashion.providers.products import CatalogProductSearch
 
 
 @pytest.fixture

@@ -37,7 +37,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
-        load_dotenv(Path(__file__).with_name(".env"))
+        load_dotenv(Path(__file__).resolve().parents[2] / ".env")
         seconds = os.getenv("SHOPPING_TIME_SECONDS")
         tokens = os.getenv("SHOPPING_TOKEN_LIMIT")
         input_cost = os.getenv("LLM_INPUT_COST_PER_MILLION")

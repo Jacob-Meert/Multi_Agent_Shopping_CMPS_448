@@ -7,15 +7,15 @@ from re import findall, search
 from struct import pack
 from zlib import compress, crc32
 
-from config import Settings
-from graph import build_graph
-from llm import ModelResponse, MultimodalModel
-from schemas import InspirationImage, Product
-from tools.cart import SimulatedCartTool
-from tools.product_search import CatalogProductSearch
+from fashion.core.config import Settings
+from fashion.pipeline.graph import build_graph
+from fashion.models.base import ModelResponse, MultimodalModel
+from fashion.core.schemas import InspirationImage, Product
+from fashion.providers.carts import SimulatedCartTool
+from fashion.providers.products import CatalogProductSearch
 
 
-MOCK_DATA = Path(__file__).resolve().parent / "mock_data"
+MOCK_DATA = Path(__file__).resolve().parents[1] / "data" / "mock"
 
 
 def _swatch(*colors: str) -> str:

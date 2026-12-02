@@ -1,8 +1,8 @@
 from typing import Protocol
 from urllib.parse import urlencode
 
-from schemas import CartItem, RetailerCart, Verification
-from tools.product_search import ProductSearchTool
+from fashion.core.schemas import CartItem, RetailerCart, Verification
+from fashion.providers.products import ProductSearchTool
 
 
 class VerificationTool(Protocol):

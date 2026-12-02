@@ -3,8 +3,8 @@ from collections.abc import Iterable
 from decimal import Decimal
 from typing import TypeVar
 
-from config import Settings
-from schemas import CartItem, Product, ShoppingConstraints, normalize_size
+from fashion.core.config import Settings
+from fashion.core.schemas import CartItem, Product, ShoppingConstraints, normalize_size
 
 
 Item = TypeVar("Item")

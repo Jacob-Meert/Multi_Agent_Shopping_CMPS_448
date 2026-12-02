@@ -1,14 +1,14 @@
 from dataclasses import dataclass
 from time import monotonic
 
-from agents.shopper import choose_product, collect_candidates, shopping_context
-from config import Settings
-from llm import ModelSession, ModelUsage, MultimodalModel
-from schemas import CartItem, Interaction, StyleProfile, UserInput
-from tools import purchase
-from tools.cart import SimulatedCartTool
-from tools.constraints import candidate_issue, cart_total, cutoff_reason, missing_categories
-from tools.product_search import ProductSearchTool
+from fashion.agents.shopper import choose_product, collect_candidates, shopping_context
+from fashion.core.config import Settings
+from fashion.models.base import ModelSession, ModelUsage, MultimodalModel
+from fashion.core.schemas import CartItem, Interaction, StyleProfile, UserInput
+from fashion.pipeline import purchase
+from fashion.providers.carts import SimulatedCartTool
+from fashion.core.rules import candidate_issue, cart_total, cutoff_reason, missing_categories
+from fashion.providers.products import ProductSearchTool
 
 
 @dataclass

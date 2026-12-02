@@ -10,21 +10,21 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from pydantic import ValidationError
 
-from agents.base import Agents
-from config import DISLIKED_LIMIT, INSPIRATION_VIEW_LIMIT, LIKED_LIMIT, Settings
-from llm import ModelSession, ModelUsage, MultimodalModel
-from nodes import with_model
-from schemas import Appeal, CartItem, CheckoutResult, CriticDecision, Finish, ImageFeedback, InspirationImage
-from schemas import ItemRequest, Interaction, Message, NumberedRating, Product, Proposal, Purchase, RateImages, RemoveItems, Reply
-from schemas import RetailerCart, SearchInspiration, Shop, StyleProfile, StyleReference, UpdateProfile, UserInput, UserMessage
-from shopping import build_shopping_graph
-from state import FashionState, style_from
-from tools.cart import RetailerCartTool, VerificationTool
-from tools.constraints import append_fifo, cart_total, missing_categories
-from tools.image_search import ImageSearchTool
-from tools.product_search import ProductSearchTool
-from tools.purchase import run_purchase
-from vision import view_inspiration, view_uploads
+from fashion.agents.base import Agents
+from fashion.core.config import DISLIKED_LIMIT, INSPIRATION_VIEW_LIMIT, LIKED_LIMIT, Settings
+from fashion.models.base import ModelSession, ModelUsage, MultimodalModel
+from fashion.pipeline.nodes import with_model
+from fashion.core.schemas import Appeal, CartItem, CheckoutResult, CriticDecision, Finish, ImageFeedback, InspirationImage
+from fashion.core.schemas import ItemRequest, Interaction, Message, NumberedRating, Product, Proposal, Purchase, RateImages, RemoveItems, Reply
+from fashion.core.schemas import RetailerCart, SearchInspiration, Shop, StyleProfile, StyleReference, UpdateProfile, UserInput, UserMessage
+from fashion.pipeline.shopping import build_shopping_graph
+from fashion.core.state import FashionState, style_from
+from fashion.providers.carts import RetailerCartTool, VerificationTool
+from fashion.core.rules import append_fifo, cart_total, missing_categories
+from fashion.providers.images import ImageSearchTool
+from fashion.providers.products import ProductSearchTool
+from fashion.pipeline.purchase import run_purchase
+from fashion.models.vision import view_inspiration, view_uploads
 
 
 ACTIONS = (Reply, SearchInspiration, RateImages, UpdateProfile, RemoveItems, Shop, Purchase, Finish)

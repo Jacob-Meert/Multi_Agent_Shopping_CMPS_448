@@ -7,7 +7,7 @@ from typing import Protocol
 
 from pydantic import TypeAdapter
 
-from schemas import Product
+from fashion.core.schemas import Product
 
 
 @dataclass(frozen=True)

@@ -1,9 +1,9 @@
 from decimal import Decimal
 from typing import TypedDict
 
-from llm import ModelUsage
-from schemas import Appeal, CartItem, CheckoutResult, CriticDecision, CuratorAction, ImageFeedback
-from schemas import InspirationImage, Interaction, Message, Product, Proposal, ShoppingConstraints, StyleProfile, StyleReference
+from fashion.models.base import ModelUsage
+from fashion.core.schemas import Appeal, CartItem, CheckoutResult, CriticDecision, CuratorAction, ImageFeedback
+from fashion.core.schemas import InspirationImage, Interaction, Message, Product, Proposal, ShoppingConstraints, StyleProfile, StyleReference
 
 
 class FashionState(TypedDict, total=False):

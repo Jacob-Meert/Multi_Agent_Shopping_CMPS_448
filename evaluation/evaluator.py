@@ -3,10 +3,10 @@ from dataclasses import dataclass
 from typing import Literal
 
 from evaluation.baseline import RecommendationRun
-from llm import ImageInput, ModelSession, style_text
-from schemas import CartItem, Interaction, Name, Product, Record, StyleProfile, UserInput
-from tools.constraints import cart_total, fulfilled_quantity, size_available
-from tools.product_search import ProductSearchTool
+from fashion.models.base import ImageInput, ModelSession, style_text
+from fashion.core.schemas import CartItem, Interaction, Name, Product, Record, StyleProfile, UserInput
+from fashion.core.rules import cart_total, fulfilled_quantity, size_available
+from fashion.providers.products import ProductSearchTool
 
 
 class EvaluationProfile(Record):

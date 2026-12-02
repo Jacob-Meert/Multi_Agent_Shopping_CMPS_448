@@ -6,10 +6,10 @@ from typing import Any
 
 import anthropic
 
-from llm import ImageInput, ModelError, ModelResponse
+from fashion.models.base import ImageInput, ModelError, ModelResponse
 
 
-# The only model this repository uses. Changing it is a team decision (see plan.md).
+# The only model this repository uses. Changing it is a team decision (see docs/authoritative/plan.md).
 MODEL = "claude-haiku-5-5"
 
 

@@ -3,14 +3,14 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from config import Settings
-from demo import mock_catalog
-from llm import ModelResponse, ModelSession
-from schemas import CartItem, CriticDecision, StyleReference, UserInput
-from state import constraints_from, style_from
-from tools.constraints import append_fifo, can_appeal, cart_total, cutoff_reason, fulfilled_quantity
-from tools.constraints import missing_categories, proposal_allowed, remaining_budget, size_available
-from tools.product_search import CatalogProductSearch, ProductQuery
+from fashion.core.config import Settings
+from fashion.demo import mock_catalog
+from fashion.models.base import ModelResponse, ModelSession
+from fashion.core.schemas import CartItem, CriticDecision, StyleReference, UserInput
+from fashion.core.state import constraints_from, style_from
+from fashion.core.rules import append_fifo, can_appeal, cart_total, cutoff_reason, fulfilled_quantity
+from fashion.core.rules import missing_categories, proposal_allowed, remaining_budget, size_available
+from fashion.providers.products import CatalogProductSearch, ProductQuery
 
 
 def test_intake_and_shared_state():

@@ -14,3 +14,14 @@ htmlcov/
 *.key
 evaluation/results/*
 !evaluation/results/.gitkeep
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

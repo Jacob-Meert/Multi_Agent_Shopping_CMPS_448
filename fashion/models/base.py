@@ -3,8 +3,8 @@ from typing import Any, Mapping, Protocol, TypeVar
 
 from pydantic import Field
 
-from config import Settings
-from schemas import Record, StyleProfile, StyleReference
+from fashion.core.config import Settings
+from fashion.core.schemas import Record, StyleProfile, StyleReference
 
 
 Response = TypeVar("Response", bound=Record)

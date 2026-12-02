@@ -6,16 +6,16 @@ from uuid import uuid4
 import pytest
 from langgraph.types import Command
 
-from agents import critic, shopper
-from agents.base import Agents
-from agents.shopper import ShopperTurn
-from config import Settings
-from demo import MockImageSearch, MockModel, mock_catalog
-from graph import build_graph, session_config
-from llm import ModelError
-from schemas import CriticDecision, CuratorTurn, Proposal, StyleProfile, StyleReference, Verification
-from tools.cart import CartToolError, SimulatedCartTool
-from tools.constraints import cart_total
+from fashion.agents import critic, shopper
+from fashion.agents.base import Agents
+from fashion.agents.shopper import ShopperTurn
+from fashion.core.config import Settings
+from fashion.demo import MockImageSearch, MockModel, mock_catalog
+from fashion.pipeline.graph import build_graph, session_config
+from fashion.models.base import ModelError
+from fashion.core.schemas import CriticDecision, CuratorTurn, Proposal, StyleProfile, StyleReference, Verification
+from fashion.providers.carts import CartToolError, SimulatedCartTool
+from fashion.core.rules import cart_total
 
 
 USER = {"inspiration_text": "Neutral vintage workwear", "categories": {"top": 1, "jacket": 1},
@@ -141,7 +141,7 @@ def test_cutoffs_return_to_curator_and_can_be_extended(settings, reason, scripte
 
     if reason == "time_cutoff":
         clock = iter(range(1000))
-        monkeypatch.setattr("shopping.monotonic", lambda: next(clock) * 0.6)
+        monkeypatch.setattr("fashion.pipeline.shopping.monotonic", lambda: next(clock) * 0.6)
     chat = Chat(scripted_catalog, model=Metered(), settings=settings)
     chat.say("Go shopping")
     assert chat.prompt["stop_reason"] == reason

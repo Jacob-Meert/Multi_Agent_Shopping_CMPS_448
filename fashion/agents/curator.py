@@ -1,9 +1,9 @@
 from typing import Any
 
-from llm import ModelSession, reference_text, style_text
-from schemas import CartItem, CuratorTurn, ImageFeedback, InspirationImage, Name, Record, StyleProfile, StyleReference
-from schemas import UserInput
-from tools.image_search import ImageSearchTool
+from fashion.models.base import ModelSession, reference_text, style_text
+from fashion.core.schemas import CartItem, CuratorTurn, ImageFeedback, InspirationImage, Name, Record, StyleProfile, StyleReference
+from fashion.core.schemas import UserInput
+from fashion.providers.images import ImageSearchTool
 
 
 class TasteDescription(Record):
