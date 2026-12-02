@@ -27,4 +27,4 @@ The full tree is in `README.md` ("Repository layout"); keep it current when addi
 - `fashion/providers/`: new external integrations (Shop MCP, Serper, ...) go here, one file each.
 - `frontend/`: everything the browser loads.
 - `data/mock/`: fixtures.
-- `evaluation/results/`: evaluation output (CSV/JSON). Contents are git-ignored; the folder is kept via `.gitkeep`.
+- `evaluation/results/`: evaluation output (JSON). Contents are git-ignored; the folder is kept via `.gitkeep`.

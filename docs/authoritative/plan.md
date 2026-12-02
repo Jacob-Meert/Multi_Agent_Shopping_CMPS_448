@@ -400,7 +400,7 @@ Implement a Python evaluation script that:
 6. Calculates objective metrics such as budget, size, and category
    compliance programmatically.
 7. Records execution time, token usage, and agent interactions.
-8. Aggregates results and exports them to CSV or JSON for analysis.
+8. Aggregates results and exports them to JSON (`evaluation/results/comparison.json` by default) for analysis.
 
 Recommendation quality should be evaluated before simulated user cart
 review, while final constraint satisfaction should also be measured
