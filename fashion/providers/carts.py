@@ -17,7 +17,11 @@ class RetailerCartTool(Protocol):
     def create_cart(
         self, retailer: str, items: list[CartItem], *, idempotency_key: str
     ) -> RetailerCart:
-        """Create one cart containing these exact items. Honor the idempotency key on retries."""
+        """Create one cart with these items and return the items it actually holds."""
+        ...
+
+    def update_cart(self, cart: RetailerCart, items: list[CartItem]) -> RetailerCart:
+        """Make the existing cart hold exactly these items; an empty list empties it."""
         ...
 
     def get_checkout_link(self, cart: RetailerCart) -> str:
@@ -42,6 +46,9 @@ class SimulatedCartTool:
         self, retailer: str, items: list[CartItem], *, idempotency_key: str
     ) -> RetailerCart:
         return RetailerCart(id=idempotency_key, retailer=retailer, items=items, simulated=True)
+
+    def update_cart(self, cart: RetailerCart, items: list[CartItem]) -> RetailerCart:
+        return cart.model_copy(update={"items": items})
 
     def get_checkout_link(self, cart: RetailerCart) -> str:
         return "/demo-checkout?" + urlencode({"retailer": cart.retailer})

@@ -13,8 +13,8 @@ def cart_total(cart: Iterable[CartItem]) -> Decimal:
     return sum((item.product.price for item in cart), Decimal("0.00"))
 
 
-def remaining_budget(budget: Decimal, cart: Iterable[CartItem]) -> Decimal:
-    return budget - cart_total(cart)
+def remaining_budget(budget: Decimal | None, cart: Iterable[CartItem]) -> Decimal | None:
+    return None if budget is None else budget - cart_total(cart)
 
 
 def missing_categories(requested: dict[str, int], cart: Iterable[CartItem]) -> dict[str, int]:
@@ -27,8 +27,8 @@ def fulfilled_quantity(requested: dict[str, int], cart: Iterable[CartItem]) -> i
     return sum(requested.values()) - sum(missing_categories(requested, cart).values())
 
 
-def size_available(product: Product, size: str) -> bool:
-    return normalize_size(size) in product.sizes
+def size_available(product: Product, size: str | None) -> bool:
+    return size is None or normalize_size(size) in product.sizes
 
 
 def proposal_allowed(product_id: str, cart: Iterable[CartItem], rejected: set[str]) -> bool:
@@ -48,6 +48,7 @@ def candidate_issue(product: Product, cart: list[CartItem], constraints: Shoppin
         return "The requested quantity for this category is already filled or the category was not requested."
     if not size_available(product, constraints.size):
         return "The requested letter size is unavailable."
-    if product.price > remaining_budget(constraints.budget, cart):
+    remaining = remaining_budget(constraints.budget, cart)
+    if remaining is not None and product.price > remaining:
         return "The item costs more than the remaining budget."
     return None

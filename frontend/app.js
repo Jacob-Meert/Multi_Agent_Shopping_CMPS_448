@@ -7,6 +7,50 @@ const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "
 let sessionId;
 let interruptId;
 
+// The inspiration board. An X takes effect here at once and is sent with the next message.
+const boardPanel = document.querySelector("#board");
+const BOARD_SIZE = 6;
+const removedImages = new Set();
+let boardImages = [];
+
+function renderBoard() {
+  boardPanel.hidden = false;
+  const grid = element("div", "", { class: "board" });
+  for (const photo of boardImages) grid.append(boardPhoto(photo));
+  for (let open = boardImages.length; open < BOARD_SIZE; open += 1) grid.append(element("div", "", { class: "spot" }));
+  boardPanel.replaceChildren(element("h2", "Inspiration"), grid);
+}
+
+function boardPhoto(photo) {
+  const tile = element("figure", "", { class: "spot filled" });
+  const description = photo.summary || photo.caption || "Style inspiration";
+  const picture = image(photo.image_url, description, "");
+  const link = /^https?:\/\//i.test(photo.source_url)
+    ? element("a", "", { href: photo.source_url, target: "_blank", rel: "noopener noreferrer", title: description })
+    : element("div");
+  if (picture) {
+    picture.addEventListener("error", () => {
+      if (/^https?:\/\//i.test(photo.thumbnail_url || "") && picture.src !== photo.thumbnail_url) picture.src = photo.thumbnail_url;
+      else link.replaceChildren(element("span", "Photo unavailable", { class: "note" }));
+    });
+    link.append(picture);
+  }
+  const remove = element("button", "×", { type: "button", class: "remove", "aria-label": "Remove photo: " + description });
+  remove.addEventListener("click", () => {
+    removedImages.add(photo.image_url);
+    boardImages = boardImages.filter(other => other.image_url !== photo.image_url);
+    renderBoard();
+  });
+  tile.append(link, remove);
+  return tile;
+}
+
+function addToBoard(photo) {
+  if (removedImages.has(photo.image_url) || boardImages.some(other => other.image_url === photo.image_url)) return;
+  boardImages.push(photo);
+  renderBoard();
+}
+
 function element(tag, text = "", attributes = {}) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -40,7 +84,7 @@ function select(choices, initial) {
 
 function image(url, description, className = "media") {
   if (!/^(https?:\/\/|data:image\/(?:png|jpeg|webp|gif);base64,)/i.test(url || "")) return null;
-  return element("img", "", { src: url, alt: description, class: className });
+  return element("img", "", { src: url, alt: description, class: className, referrerpolicy: "no-referrer" });
 }
 
 function card(title, description, url) {
@@ -93,47 +137,28 @@ function readImage(file) {
 function renderIntake() {
   sessionId = null;
   interruptId = null;
+  boardImages = [];
+  removedImages.clear();
+  boardPanel.hidden = true;
   statusLine.textContent = "";
   errorLine.textContent = "";
-  heading("Build a cart around your style", "Describe the look, upload inspiration photos, or do both.");
+  heading("What are you looking for?", "Tell the curator about your style and what you want to buy.");
   const form = element("form");
-  const description = element("textarea", "", { rows: 3, placeholder: "Olive workwear, relaxed layers, and neutral colors" });
+  const text = element("textarea", "", { rows: 4, "aria-label": "Message",
+    placeholder: "I like olive workwear and relaxed layers. Find me a top and a jacket in size M under $120." });
   const photos = element("input", "", { type: "file", multiple: "", accept: "image/png,image/jpeg,image/webp,image/gif" });
-  const budget = element("input", "", { type: "number", min: "0", step: "0.01", required: "", value: "120" });
-  const size = select(["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "OS"].map(value => [value, value]), "M");
-  const categories = element("fieldset");
-  const rows = element("div");
-  categories.append(element("legend", "What are you shopping for?"), rows);
-
-  function addCategory(category = "", quantity = "1") {
-    const row = element("div", "", { class: "category" });
-    const name = element("input", "", { type: "text", required: "", placeholder: "Category", value: category, "aria-label": "Category" });
-    const count = element("input", "", { type: "number", min: "1", step: "1", required: "", value: quantity, "aria-label": "Quantity" });
-    row.append(name, count, button("Remove", () => {
-      row.remove();
-      if (!rows.children.length) addCategory();
-    }, true));
-    rows.append(row);
-  }
-
-  addCategory("top");
-  addCategory("jacket");
-  categories.append(button("Add category", () => addCategory(), true),
-                    element("p", "Mock catalog categories include top, jacket, pants, and dress.", { class: "note" }));
-  const constraints = element("div", "", { class: "row" });
-  constraints.append(labelled("Budget (USD)", budget), labelled("Letter size", size));
-  form.append(labelled("Style description", description), labelled("Inspiration photos", photos), categories, constraints);
-  formControls(form, [
-    element("button", "Start chatting", { type: "submit" }),
-    button("Use sample style", () => { description.value = "Neutral vintage workwear with olive layers and a relaxed fit."; }, true),
-  ]);
+  form.append(text, labelled("Attach photos (optional)", photos));
+  formControls(form, [element("button", "Send", { type: "submit" })]);
+  text.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); form.requestSubmit(); }
+  });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     errorLine.textContent = "";
-    const text = description.value.trim() || null;
+    const message = text.value.trim() || null;
     const files = [...photos.files];
-    if (!text && !files.length) {
-      errorLine.textContent = "Add a style description or an inspiration photo.";
+    if (!message && !files.length) {
+      errorLine.textContent = "Write a message or attach a photo.";
       return;
     }
     if (files.some(file => !["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type))) {
@@ -144,16 +169,8 @@ function renderIntake() {
       errorLine.textContent = "Choose photos totaling 7 MB or less.";
       return;
     }
-    const requested = [...rows.children].map(row => [row.children[0].value.trim().toLowerCase(), Number(row.children[1].value)]);
-    if (requested.some(([name]) => !name) || new Set(requested.map(([name]) => name)).size !== requested.length) {
-      errorLine.textContent = "Enter a unique name for each category.";
-      return;
-    }
     try {
-      await request("/api/start", {
-        inspiration_text: text, inspiration_images: await Promise.all(files.map(readImage)),
-        categories: Object.fromEntries(requested), budget: budget.value, size: size.value,
-      });
+      await request("/api/start", { inspiration_text: message, inspiration_images: await Promise.all(files.map(readImage)) });
     } catch (error) {
       errorLine.textContent = error.message;
     }
@@ -165,7 +182,7 @@ function cartGrid(cart, options = false) {
   const grid = element("div", "", { class: "grid" });
   const choices = [];
   for (const { product, size } of cart) {
-    const details = product.retailer + " · " + size + " · " + currency.format(product.price);
+    const details = product.retailer + " · " + (Object.values(product.selected).join(" / ") || size || "size not set") + " · " + currency.format(product.price);
     const { container, body } = card(product.name, details);
     container.prepend(productPhotos(product));
     if (product.description) body.append(element("p", product.description, { class: "note" }));
@@ -188,7 +205,9 @@ function renderPrompt(prompt) {
     screen.append(button("Start over", renderIntake));
     return;
   }
-  heading("Your style curator", prompt.taste_profile);
+  boardImages = prompt.images.filter(photo => !removedImages.has(photo.image_url));
+  renderBoard();
+  heading(prompt.style_confirmed ? "Your confirmed style" : "Your style so far", prompt.taste_profile);
   const references = element("div", "", { class: "references", "aria-label": "Current style references" });
   for (const url of prompt.positive_images) {
     const thumbnail = image(url, "Current style reference", "");
@@ -201,23 +220,11 @@ function renderPrompt(prompt) {
   screen.append(log);
 
   const form = element("form");
-  const ratings = [];
-  if (prompt.images.length) {
-    const grid = element("div", "", { class: "grid" });
-    prompt.images.forEach((suggestion, index) => {
-      const { container, body } = card(suggestion.summary || "Reference image " + (index + 1), "", suggestion.image_url);
-      const assessment = select([["", "Not rated"], ["yes", "Approve"], ["no", "Deny"]], "");
-      assessment.required = false;
-      const reason = element("input", "", { type: "text" });
-      body.append(labelled("Image feedback", assessment), labelled("Reason (optional)", reason));
-      grid.append(container);
-      ratings.push({ suggestion, assessment, reason });
-    });
-    form.append(grid);
-  }
   const { grid, choices } = cartGrid(prompt.cart, true);
   form.append(element("h2", "Cart"), grid, element("p", "Cart total " + currency.format(prompt.total) +
-    " of " + currency.format(prompt.budget), { class: "total" }));
+    (prompt.budget ? " of " + currency.format(prompt.budget) : "") + ", before shipping and tax", { class: "total" }));
+  if (prompt.unsynced_stores.length) form.append(element("p",
+    "Not yet matched at " + prompt.unsynced_stores.join(", ") + ". It will be retried.", { class: "note" }));
   const missing = Object.entries(prompt.missing_categories);
   if (missing.length) form.append(element("p", "Still requested · " +
     missing.map(([category, count]) => count + " " + category).join(", "), { class: "note" }));
@@ -229,25 +236,21 @@ function renderPrompt(prompt) {
       links.append(element("a", retailer + " checkout", { href: url, class: "button", target: "_blank", rel: "noopener" }));
     }
     form.append(links);
+    for (const warning of prompt.checkout.warnings) form.append(element("p", warning, { class: "note" }));
     if (prompt.checkout.unavailable_retailers.length) form.append(element("p",
       "Checkout failed for " + prompt.checkout.unavailable_retailers.join(", ") + ". You can retry."));
   }
   const text = element("textarea", "", { rows: 2, placeholder: "Message your curator" });
   form.append(labelled("Message", text));
-  const send = (message, extra = {}) => resume({
-    ...extra,
+  const send = (message, confirmed = false) => resume({
+    style_confirmed: confirmed,
     text: message,
-    ratings: ratings.filter(({ assessment }) => assessment.value).map(({ suggestion, assessment, reason }) => ({
-      image_url: suggestion.image_url, approved: assessment.value === "yes", reason: reason.value.trim(),
-    })),
+    removed_images: [...removedImages],
     removed_ids: choices.filter(choice => choice.input.value === "remove").map(choice => choice.id),
   });
   formControls(form, [
-    element("button", "Send", { type: "submit" }),
-    button("Go shopping", () => send("", { shop: true }), true),
-    button("More references", () => send("Show me more references"), true),
-    button("Purchase", () => send("Purchase my cart"), true),
-    button("Finish", () => send("I'm done"), true),
+    element("button", "Send", { type: "submit", class: "secondary" }),
+    button("Go shopping", () => send(text.value.trim(), true)),
   ]);
   form.addEventListener("submit", (event) => { event.preventDefault(); send(text.value.trim()); });
   text.addEventListener("keydown", (event) => {
@@ -282,10 +285,12 @@ async function request(path, body) {
         const event = JSON.parse(buffer.slice(0, end));
         buffer = buffer.slice(end + 1);
         if (event.type === "progress") statusLine.textContent = event.message;
+        if (event.type === "inspiration") addToBoard(event.image);
         if (event.type === "error") throw new Error(event.error);
         if (event.type === "result") {
           sessionId = event.session_id;
           interruptId = event.interrupt_id;
+          if (!event.prompt.error) for (const url of body.answer?.removed_images || []) removedImages.delete(url);
           renderPrompt(event.prompt);
           errorLine.textContent = event.prompt.error || "";
           finished = true;

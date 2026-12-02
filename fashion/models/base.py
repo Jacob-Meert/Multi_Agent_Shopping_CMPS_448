@@ -45,13 +45,11 @@ class ImageInput:
 
 
 def reference_text(references: list[StyleReference]) -> list[dict[str, str]]:
-    return [{"description": item.description, **({"user_reason": item.reason} if item.reason else {})}
-            for item in references]
+    return [{"description": item.description} for item in references]
 
 
 def style_text(style: StyleProfile) -> dict[str, Any]:
-    return {"taste_profile": style.taste_profile, "liked_styles": reference_text(style.liked),
-            "disliked_styles": reference_text(style.disliked)}
+    return {"taste_profile": style.taste_profile, "liked_styles": reference_text(style.liked)}
 
 
 @dataclass(frozen=True)

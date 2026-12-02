@@ -10,11 +10,15 @@ from pydantic import TypeAdapter
 from fashion.core.schemas import Product
 
 
+class ProductSearchError(RuntimeError):
+    """The product source could not answer."""
+
+
 @dataclass(frozen=True)
 class ProductQuery:
     category: str
     keywords: str
-    size: str
+    size: str | None
     max_price: Decimal | None = None
     exclude_ids: frozenset[str] = frozenset()
     limit: int = 8
@@ -55,7 +59,7 @@ class CatalogProductSearch:
         candidates = [
             product for product in self.products.values()
             if product.category == query.category
-            and query.size in product.sizes
+            and (query.size is None or query.size in product.sizes)
             and product.id not in query.exclude_ids
             and (query.max_price is None or product.price <= query.max_price)
         ]

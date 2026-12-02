@@ -6,28 +6,30 @@ from uuid import uuid4
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from pydantic import ValidationError
 
 from fashion.agents.base import Agents
-from fashion.core.config import DISLIKED_LIMIT, INSPIRATION_VIEW_LIMIT, LIKED_LIMIT, Settings
+from fashion.core.config import BOARD_SIZE, INSPIRATION_VIEW_LIMIT, LIKED_LIMIT, Settings
 from fashion.models.base import ModelSession, ModelUsage, MultimodalModel
+from fashion.pipeline.carts import sync_carts
 from fashion.pipeline.nodes import with_model
-from fashion.core.schemas import Appeal, CartItem, CheckoutResult, CriticDecision, Finish, ImageFeedback, InspirationImage
-from fashion.core.schemas import ItemRequest, Interaction, Message, NumberedRating, Product, Proposal, Purchase, RateImages, RemoveItems, Reply
+from fashion.core.schemas import Appeal, CartItem, CheckoutResult, CriticDecision, Finish, InspirationImage
+from fashion.core.schemas import ItemRequest, Interaction, Message, Product, Proposal, Purchase, RemoveImages, RemoveItems, Reply
 from fashion.core.schemas import RetailerCart, SearchInspiration, Shop, StyleProfile, StyleReference, UpdateProfile, UserInput, UserMessage
 from fashion.pipeline.shopping import build_shopping_graph
 from fashion.core.state import FashionState, style_from
 from fashion.providers.carts import RetailerCartTool, VerificationTool
 from fashion.core.rules import append_fifo, cart_total, missing_categories
-from fashion.providers.images import ImageSearchTool
+from fashion.providers.images import ImageSearchError, ImageSearchTool
 from fashion.providers.products import ProductSearchTool
 from fashion.pipeline.purchase import run_purchase
 from fashion.models.vision import view_inspiration, view_uploads
 
 
-ACTIONS = (Reply, SearchInspiration, RateImages, UpdateProfile, RemoveItems, Shop, Purchase, Finish)
+ACTIONS = (Reply, SearchInspiration, RemoveImages, UpdateProfile, RemoveItems, Shop, Purchase, Finish)
 
 
 def session_config(settings: Settings, thread_id: str) -> RunnableConfig:
@@ -38,25 +40,27 @@ def initial_state(user: UserInput, style: StyleProfile | None = None) -> Fashion
     """Session defaults. A confirmed style skips the first profile rewrite."""
     return {
         **user.model_dump(),
-        "messages": [], "action": None, "curator_steps": 0, "shop_requested": False,
+        "messages": [Message(role="user", text=user.inspiration_text)] if user.inspiration_text else [],
+        "action": None, "curator_steps": 0,
         "liked": append_fifo([], style.liked if style else [], LIKED_LIMIT),
-        "disliked": append_fifo([], style.disliked if style else [], DISLIKED_LIMIT),
-        "taste_profile": style.taste_profile if style else "",
-        "suggested_images": [], "reviewed_image_urls": set(user.inspiration_images),
-        "pending_ratings": [], "pending_removed": [], "pending_note": None,
-        "removed_item_ids": set(), "cart": [], "rejected_item_ids": set(),
+        "taste_profile": style.taste_profile if style else "", "style_confirmed": style is not None,
+        "board": [], "board_changed": False, "reviewed_image_urls": set(user.inspiration_images),
+        "pending_note": None,
+        "removed_item_ids": set(), "appearances": {}, "cart": [], "rejected_item_ids": set(),
         "unavailable_item_ids": set(), "appealed_item_ids": set(),
         "current_proposal": None, "current_decision": None, "current_appeal": None,
         "last_rejection_reason": None, "stop_reason": None, "proposed_count": 0, "interactions": [],
         "window_started_at": 0.0, "tokens_used": 0, "usage": ModelUsage(),
-        "shopping_seconds": 0.0, "checkout_session_id": uuid4().hex, "checkout_result": None,
+        "shopping_seconds": 0.0, "checkout_session_id": uuid4().hex,
+        "retailer_carts": {}, "unsynced_stores": [], "checkout_result": None,
     }
 
 
 def _intake_from(state: FashionState) -> UserInput:
     return UserInput(inspiration_images=state.get("inspiration_images", []),
                      inspiration_text=state.get("inspiration_text"),
-                     categories=state["categories"], budget=state["budget"], size=state["size"])
+                     categories=state.get("categories", {}), budget=state.get("budget"),
+                     size=state.get("size"), request=state.get("request", ""))
 
 
 def _say(state: FashionState, role: str, text: str) -> list[Message]:
@@ -66,9 +70,10 @@ def _say(state: FashionState, role: str, text: str) -> list[Message]:
 def _cart_view(state: FashionState) -> dict:
     return {
         "total": str(cart_total(state["cart"])),
-        "budget": str(state["budget"]),
+        "budget": state["budget"] and str(state["budget"]),
         "missing_categories": missing_categories(state["categories"], state["cart"]),
         "stop_reason": state["stop_reason"],
+        "unsynced_stores": state["unsynced_stores"],
     }
 
 
@@ -80,72 +85,47 @@ def _chat_payload(state: FashionState) -> dict:
         "cart": [item.model_dump(mode="json") for item in state["cart"]],
         **_cart_view(state),
         "taste_profile": state["taste_profile"],
+        "style_confirmed": state["style_confirmed"],
         "positive_images": [item.image_url for item in state["liked"]],
-        "images": [image.model_dump(mode="json") for image in state["suggested_images"]],
+        "images": [image.model_dump(mode="json") for image in state["board"]],
         "checkout": result and result.model_dump(mode="json", exclude={"retailer_carts"}),
     }
-
-
-def _rating_issue(state: FashionState, ratings: list[ImageFeedback]) -> str | None:
-    rated = [rating.image_url for rating in ratings]
-    if len(set(rated)) != len(rated) or not set(rated) <= {image.image_url for image in state["suggested_images"]}:
-        return "Rate each currently suggested image at most once."
-    return None
 
 
 def _removal_issue(state: FashionState, ids: list[str]) -> str | None:
     return None if set(ids) <= {item.product.id for item in state["cart"]} else "Select items from the current cart."
 
 
-def _numbered_ratings(state: FashionState, action: RateImages) -> list[ImageFeedback]:
-    return [ImageFeedback(image_url=state["suggested_images"][rating.number - 1].image_url,
-                          approved=rating.approved, reason=rating.reason) for rating in action.ratings]
-
-
 def _action_issue(state: FashionState, action) -> str | None:
     """Reject actions the state cannot support. The Curator sees the reason and can recover."""
-    if isinstance(action, RateImages):
-        if any(rating.number > len(state["suggested_images"]) for rating in action.ratings):
-            return "Use the numbers of the currently suggested images."
-        return _rating_issue(state, _numbered_ratings(state, action))
+    if isinstance(action, SearchInspiration) and len(state["board"]) >= BOARD_SIZE:
+        return "The board is full. Remove a photo with its X to make room."
+    if isinstance(action, RemoveImages) and max(action.numbers) > len(state["board"]):
+        return "Use the numbers of the photos on the board."
     if isinstance(action, RemoveItems):
         return _removal_issue(state, action.product_ids)
     if isinstance(action, Purchase) and not state["cart"]:
         return "The cart is empty."
+    if isinstance(action, Shop) and not state["style_confirmed"]:
+        return "The user has not pressed Go shopping. Keep refining the style and ask them to press it."
     if isinstance(action, Shop) and not action.items and not missing_categories(state["categories"], state["cart"]):
-        return "Every requested item is in the cart. Ask the user what else to look for."
+        return "There is nothing left to find. Ask the user what to look for."
     return None
 
 
-def _record_ratings(state: FashionState, ratings: list[ImageFeedback]) -> FashionState:
-    rated = {rating.image_url for rating in ratings}
-    shown = {image.image_url: image.description for image in state["suggested_images"]}
-    liked, disliked = ([StyleReference(image_url=rating.image_url, description=shown[rating.image_url],
-                                       reason=rating.reason) for rating in ratings if rating.approved is approved]
-                       for approved in (True, False))
-    return {
-        "pending_ratings": state["pending_ratings"] + ratings,
-        "liked": append_fifo(state["liked"], liked, LIKED_LIMIT),
-        "disliked": append_fifo(state["disliked"], disliked, DISLIKED_LIMIT),
-        "suggested_images": [image for image in state["suggested_images"] if image.image_url not in rated],
-        "interactions": state["interactions"] + [Interaction(
-            sender="user", recipient="curator", event="style_feedback", detail=f"{len(ratings)} images rated")],
-    }
+def _remove_from_board(state: FashionState, urls: set[str]) -> FashionState:
+    """The photo and its description are simply gone. reviewed_image_urls keeps it from coming back."""
+    board = [image for image in state["board"] if image.image_url not in urls]
+    return {"board": board, "board_changed": state["board_changed"] or len(board) < len(state["board"])}
 
 
 def _record_removals(state: FashionState, ids: list[str]) -> FashionState:
-    removed = [item for item in state["cart"] if item.product.id in ids]
     return {
         "cart": [item for item in state["cart"] if item.product.id not in ids],
-        "pending_removed": state["pending_removed"] + removed,
         "removed_item_ids": state["removed_item_ids"] | set(ids),
-        "disliked": append_fifo(state["disliked"], (StyleReference(
-            image_url=next(iter(item.product.image_urls), ""), reason="Removed from the cart.",
-            description=f"{item.product.name}. {item.product.description}\n{item.appearance}") for item in removed),
-            DISLIKED_LIMIT),
         "checkout_result": None,
         "interactions": state["interactions"] + [Interaction(
-            sender="user", recipient="curator", event="cart_feedback", detail=f"{len(removed)} products removed")],
+            sender="user", recipient="curator", event="cart_feedback", detail=f"{len(ids)} products removed")],
     }
 
 
@@ -175,23 +155,16 @@ def build_graph(
         if steps > settings.max_curator_steps:
             return {"action": Reply(type="reply"),
                     "messages": _say(state, "curator", "I got stuck on that. How would you like to continue?")}
-        if state["shop_requested"]:
-            # The "Go shopping" button is a direct command, so the model is not asked to interpret it.
-            action = Shop(type="shop")
-            issue = _action_issue(state, action)
-            if issue:
-                return {"shop_requested": False, "action": None, "curator_steps": steps,
-                        "messages": _say(state, "tool", f"shop failed: {issue}")}
-            return {"shop_requested": False, "action": action, "curator_steps": steps}
         context = {
             "messages": [message.model_dump() for message in state["messages"][-40:]],
             "taste_profile": state["taste_profile"],
+            "style_confirmed": state["style_confirmed"],
             "size": state["size"],
             "cart": [{**item.product.model_dump(mode="json", exclude={"image_urls"}),
                       "appearance": item.appearance} for item in state["cart"]],
             **_cart_view(state),
-            "suggested_images": [{"number": number, "summary": image.summary, "source_url": image.source_url}
-                                 for number, image in enumerate(state["suggested_images"], 1)],
+            "board": [{"number": number, "summary": image.summary} for number, image in enumerate(state["board"], 1)],
+            "open_spots": BOARD_SIZE - len(state["board"]),
             "checkout": _chat_payload(state)["checkout"],
         }
         try:
@@ -210,7 +183,7 @@ def build_graph(
             answer = interrupt(payload)
             try:
                 user = UserMessage.model_validate(answer)
-                issue = _rating_issue(state, user.ratings) or _removal_issue(state, user.removed_ids)
+                issue = _removal_issue(state, user.removed_ids)
                 if issue:
                     raise ValueError(issue)
                 break
@@ -218,32 +191,49 @@ def build_graph(
                 payload = {**payload, "error": str(exc)}
         update: FashionState = {}
         notes = [user.text.strip()] if user.text.strip() else []
-        if user.ratings:
-            update.update(_record_ratings(state, user.ratings))
-            notes.append(f"[Rated {len(user.ratings)} images]")
+        removed = {image.image_url for image in state["board"]} & set(user.removed_images)
+        if removed:
+            update.update(_remove_from_board(state, removed))
+            notes.append(f"[Removed {len(removed)} {'photo' if len(removed) == 1 else 'photos'} from the board]")
         if user.removed_ids:
             names = [item.product.name for item in state["cart"] if item.product.id in user.removed_ids]
             update.update(_record_removals({**state, **update}, user.removed_ids))
             notes.append(f"[Removed {', '.join(names)}]")
-        if user.shop:
-            update["shop_requested"] = True
-            notes.append("[Pressed Go shopping]")
+        if user.text.strip() and not state["style_confirmed"]:
+            update["pending_note"] = user.text.strip()  # a short answer still shapes the style
+        if user.style_confirmed:
+            update["style_confirmed"] = True
+            notes.append("[Pressed Go shopping. The style is confirmed.]")
         return {**update, "curator_steps": 0, "messages": _say(state, "user", " ".join(notes))}
 
     def search_inspiration(state: FashionState, session: ModelSession) -> FashionState:
-        found = curator_agent.search_images(images, state["action"].query, style_from(state),
-                                            state["reviewed_image_urls"])[:INSPIRATION_VIEW_LIMIT]
-        matches = view_inspiration(session, found, state["taste_profile"], state["action"].query)
+        query = state["action"].query
+        try:
+            found = curator_agent.search_images(images, query, state["reviewed_image_urls"])
+        except ImageSearchError as exc:
+            return {"messages": _say(state, "tool", f"search_inspiration failed: {exc}")}
+        show = get_stream_writer()
+        board, tried = list(state["board"]), 0
+        # Fill the open spots, making up for declined photos until the view limit. Unreadable photos are not views.
+        while tried < len(found) and len(board) < BOARD_SIZE and session.usage.model_calls < INSPIRATION_VIEW_LIMIT:
+            batch = found[tried:tried + min(BOARD_SIZE - len(board), INSPIRATION_VIEW_LIMIT - session.usage.model_calls)]
+            tried += len(batch)
+            for image in view_inspiration(session, batch, state["taste_profile"], query):
+                board.append(image)
+                show({"inspiration": image.model_dump(mode="json")})
+        added = len(board) - len(state["board"])
         return {
-            "suggested_images": matches,
-            "reviewed_image_urls": state["reviewed_image_urls"] | {image.image_url for image in found},
-            "messages": _say(state, "tool", f"search_inspiration: viewed {len(found)} images; {len(matches)} matches are shown to the user."),
+            "board": board,
+            "board_changed": state["board_changed"] or added > 0,
+            "reviewed_image_urls": state["reviewed_image_urls"] | {image.image_url for image in found[:tried]},
+            "messages": _say(state, "tool", f"search_inspiration: viewed {session.usage.model_calls} images; added {added} to the board."),
         }
 
-    def rate_images(state: FashionState) -> FashionState:
-        ratings = _numbered_ratings(state, state["action"])
-        return {**_record_ratings(state, ratings),
-                "messages": _say(state, "tool", f"rate_images: recorded {len(ratings)} ratings.")}
+    def remove_images(state: FashionState) -> FashionState:
+        numbers = set(state["action"].numbers)
+        urls = {image.image_url for number, image in enumerate(state["board"], 1) if number in numbers}
+        return {**_remove_from_board(state, urls),
+                "messages": _say(state, "tool", f"remove_images: removed {len(urls)} photos from the board.")}
 
     def remove_items(state: FashionState) -> FashionState:
         ids = state["action"].product_ids
@@ -257,17 +247,16 @@ def build_graph(
     def rewrite_profile(state: FashionState, session: ModelSession) -> FashionState:
         if not state["taste_profile"]:
             profile = curator_agent.rewrite_profile(session, _intake_from(state), uploads=state["liked"])
-        elif state["pending_ratings"] or state["pending_removed"] or state["pending_note"]:
+        elif state["board_changed"] or state["pending_note"]:
             profile = curator_agent.rewrite_profile(
-                session, _intake_from(state), style_from(state), state["pending_ratings"],
-                state["pending_removed"], state["pending_note"])
+                session, _intake_from(state), style_from(state), state["pending_note"])
         else:
             return {}
-        return {"taste_profile": profile, "pending_ratings": [], "pending_removed": [], "pending_note": None}
+        return {"taste_profile": profile, "board_changed": False, "pending_note": None}
 
     def shop(state: FashionState) -> FashionState:
         action = state["action"]
-        update: FashionState = {"suggested_images": []}
+        update: FashionState = {}
         if action.items:
             # A trip adds to the cart; an earlier unfilled request is replaced.
             target = Counter(item.product.category for item in state["cart"])
@@ -276,6 +265,10 @@ def build_graph(
             update["categories"] = dict(target)
         if action.budget is not None:
             update["budget"] = action.budget
+        if action.size is not None:
+            update["size"] = action.size
+        if action.items or action.request:
+            update["request"] = action.request
         return update
 
     def shopping_report(state: FashionState) -> FashionState:
@@ -291,6 +284,9 @@ def build_graph(
             text += f" Failed for {', '.join(result.unavailable_retailers)}; the user can retry."
         return {**update, "messages": _say(state, "tool", text)}
 
+    def sync_store_carts(state: FashionState) -> FashionState:
+        return sync_carts(retailer_carts, state)
+
     def after_curator(state: FashionState) -> str:
         action = state["action"]
         if action is None:
@@ -298,25 +294,26 @@ def build_graph(
         return END if isinstance(action, Finish) else action.type
 
     graph = StateGraph(FashionState)
-    for node in (intake, reply, rate_images, remove_items, update_profile, shop,
-                 shopping_report):
+    for node in (intake, reply, remove_images, remove_items, update_profile, shop,
+                 shopping_report, sync_store_carts):
         graph.add_node(node.__name__, node)
     graph.add_node("view_photos", with_model(model, settings, view_photos))
     graph.add_node("search_inspiration", with_model(model, settings, search_inspiration))
     graph.add_node("curator", with_model(model, settings, curator))
     graph.add_node("rewrite_profile", with_model(model, settings, rewrite_profile))
     graph.add_node("shopping", build_shopping_graph(
-        model=model, shopper=agents.shopper, critic=agents.critic, products=products, settings=settings))
+        model=model, shopper=agents.shopper, critic=agents.critic, products=products,
+        retailer_carts=retailer_carts, settings=settings))
     graph.add_node("purchase", with_model(model, settings, purchase))
 
     graph.add_conditional_edges("curator", after_curator, [
-        "curator", "reply", "search_inspiration", "rate_images", "update_profile", "remove_items", "shop",
+        "curator", "reply", "search_inspiration", "remove_images", "update_profile", "remove_items", "shop",
         "purchase", END,
     ])
     for source, destination in (
         (START, "intake"), ("intake", "view_photos"), ("view_photos", "rewrite_profile"), ("rewrite_profile", "curator"),
-        ("reply", "rewrite_profile"), ("rate_images", "rewrite_profile"),
-        ("remove_items", "rewrite_profile"), ("update_profile", "rewrite_profile"),
+        ("reply", "sync_store_carts"), ("sync_store_carts", "rewrite_profile"), ("remove_images", "rewrite_profile"),
+        ("remove_items", "sync_store_carts"), ("update_profile", "rewrite_profile"),
         ("search_inspiration", "curator"),
         ("shop", "shopping"), ("shopping", "shopping_report"), ("shopping_report", "curator"),
         ("purchase", "curator"),
@@ -324,8 +321,8 @@ def build_graph(
         graph.add_edge(source, destination)
 
     checkpoint_types = (
-        ModelUsage, StyleProfile, StyleReference, InspirationImage, ImageFeedback, Product, Proposal, CriticDecision,
-        Appeal, CartItem, Interaction, RetailerCart, CheckoutResult, Message, NumberedRating, ItemRequest, *ACTIONS,
+        ModelUsage, StyleProfile, StyleReference, InspirationImage, Product, Proposal, CriticDecision,
+        Appeal, CartItem, Interaction, RetailerCart, CheckoutResult, Message, ItemRequest, *ACTIONS,
     )
     serializer = JsonPlusSerializer(allowed_msgpack_modules=[
         (record.__module__, record.__name__) for record in checkpoint_types

@@ -16,6 +16,8 @@ from langgraph.types import Command
 from fashion.models.claude import MODEL, ClaudeModel
 from fashion.core.config import Settings
 from fashion.demo import build_demo_graph
+from fashion.providers.serper import SerperImageSearch
+from fashion.providers.shop_mcp import ShopMCPTool
 from fashion.pipeline.graph import session_config
 from fashion.core.schemas import UserInput
 
@@ -70,11 +72,14 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
 
             emit({"type": "progress", "message": "Working on your request…"})
             try:
-                for _, updates in graph.stream(data, config, stream_mode="updates", subgraphs=True):
-                    for node in updates:
+                for _, mode, chunk in graph.stream(data, config, stream_mode=["updates", "custom"], subgraphs=True):
+                    if mode == "custom":  # a photo the Curator just approved
+                        emit({"type": "inspiration", "image": chunk["inspiration"]})
+                        continue
+                    for node in chunk:
                         message = {
                             "view_photos": "Curator is viewing your photos…",
-                            "search_inspiration": "Curator is viewing style references…",
+                            "search_inspiration": "Curator updated your inspiration board…",
                             "shopper_propose": "Shopper is exploring the catalog…",
                             "critic_judge": "Critic is reviewing proposals…",
                             "critic_appeal": "Critic is reviewing an appeal…",
@@ -143,15 +148,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--mock", action="store_true", help="Use the scripted model and make no API calls.")
+    parser.add_argument("--live", action="store_true", help="Use Shop MCP for real products and checkout links, and Serper for inspiration.")
     args = parser.parse_args()
     settings = Settings.from_env()
     model = None
     if os.getenv("ANTHROPIC_API_KEY") and not args.mock:
         model = ClaudeModel()
-    print(f"Model: {MODEL if model else 'scripted mock'}")
-    graph = build_demo_graph(settings, model)
+    serper_key = os.getenv("SERPER_API_KEY")
+    images = SerperImageSearch(serper_key) if args.live and serper_key else None
+    print(f"Model: {MODEL if model else 'scripted mock'}. Products: {'Shop MCP' if args.live else 'mock catalog'}. "
+          f"Inspiration: {'Serper' if images else 'mock images'}")
+    if args.live and not images:
+        print("Set SERPER_API_KEY in .env for real inspiration photos.")
+    graph = build_demo_graph(settings, model, ShopMCPTool() if args.live else None, images)
     with ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(graph, settings)) as server:
-        print(f"Mock shopping workflow at http://127.0.0.1:{server.server_port}", flush=True)
+        print(f"Shopping workflow at http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

@@ -7,8 +7,8 @@ from dotenv import load_dotenv
 
 
 LIKED_LIMIT = 20
-DISLIKED_LIMIT = 10
-INSPIRATION_VIEW_LIMIT = 6  # images viewed per search
+BOARD_SIZE = 6  # photos on the inspiration board
+INSPIRATION_VIEW_LIMIT = 12  # images viewed per search
 
 
 @dataclass(frozen=True)

@@ -34,13 +34,14 @@ Multi_Agent_Shopping_CMPS_448/
 │   │   ├── graph.py           # Curator conversation loop, tool nodes, user interrupt, checkpoints
 │   │   ├── shopping.py        # Shopper/Critic subgraph, usable on its own
 │   │   ├── nodes.py           # model session and usage accounting for graph nodes
+│   │   ├── carts.py           # keeps each store's real cart matching the app's cart
 │   │   └── purchase.py        # Curator's purchase step: verify, Critic trim, per-retailer carts
 │   ├── providers/             # the outside world: contracts plus real and mock adapters
 │   │   ├── products.py        # ProductSearchTool contract + offline CatalogProductSearch
 │   │   ├── images.py          # ImageSearchTool contract
 │   │   ├── carts.py           # VerificationTool / RetailerCartTool contracts + SimulatedCartTool
-│   │   ├── shop_mcp.py        # Shop MCP adapter (stub)
-│   │   └── pinterest.py       # Pinterest inspiration adapter (stub)
+│   │   ├── shop_mcp.py        # Shop MCP adapter: live search, verification, checkout links
+│   │   └── serper.py          # Serper web image search for inspiration
 │   └── api/
 │       └── server.py          # local HTTP server: serves frontend/ and the /api endpoints
 │
@@ -97,7 +98,7 @@ Copy-Item .env.example .env
 
 In Git Bash on Windows, activate with `source .venv/Scripts/activate` and run `python -m fashion.api.server`.
 
-The `.env` file is optional for the demo. With `ANTHROPIC_API_KEY` set, the server uses Claude Haiku 5.5 (paid calls); `--mock` forces the scripted model. Evaluation uses the mock unless run with `--model claude`. Open [the local demo](http://127.0.0.1:8000) and select **Use sample style**, or enter a description and upload photos. The fixture supports the categories `top`, `jacket`, `pants`, and `dress`. Chat with the Curator, rate the suggested images, then choose **Go shopping** and **Purchase** (or type the request) to see the simulated retailer links. **Go shopping** starts the shop action directly (`UserMessage.shop`), without a Curator model call; the other shortcut buttons send chat text. The scripted Curator matches keywords, for example "shop for 2 pants". A different port can be set with `python -m fashion.api.server --port 8001`.
+The `.env` file is optional for the demo. With `ANTHROPIC_API_KEY` set, the server uses Claude Haiku 5.5 (paid calls); `--mock` forces the scripted model. Evaluation uses the mock unless run with `--model claude`. Open [the local demo](http://127.0.0.1:8000) and describe your style and what you want in the chat box (photos are optional). Add `--live` for real Shop MCP products and checkout links; no account is needed, and it never pays. With `SERPER_API_KEY` set, `--live` also fills the inspiration board from web image search. The fixture supports the categories `top`, `jacket`, `pants`, and `dress`. Chat with the Curator, X any photo off the inspiration board, then press **Go shopping** to confirm the style and shop, then type "purchase my cart" to see the simulated retailer links. The scripted Curator matches keywords, for example "shop for 2 pants". A different port can be set with `python -m fashion.api.server --port 8001`.
 
 The demo keeps session state in memory. Photos can be PNG, JPEG, WebP, or GIF, up to 7 MB combined. Shopping has no time, token, or proposal cutoffs: a trip runs until every category is filled, the budget is used up, or no matching products remain. `CURATOR_MAX_STEPS` caps Curator actions per user message at 8 by default. Live adapters should set timeouts on individual requests.
 
@@ -116,7 +117,7 @@ The frontend is the plain HTML and JavaScript UI in [`frontend/`](frontend/). It
 | --- | --- | --- |
 | `GET` | `/` , `/app.js` | Serve `frontend/index.html` and `frontend/app.js` |
 | `POST` | `/api/start` | Start a session from the intake form (`UserInput`) |
-| `POST` | `/api/resume` | Answer the current prompt: `{ session_id, interrupt_id, answer }`. `answer` is a `UserMessage`: `text`, optional `ratings`, `removed_ids`, and `shop: true` from the Go shopping button |
+| `POST` | `/api/resume` | Answer the current prompt: `{ session_id, interrupt_id, answer }` |
 | `GET` | `/demo-checkout` | Placeholder page behind simulated checkout links |
 
 Both `POST` endpoints stream newline-delimited JSON (`application/x-ndjson`): `progress` events while agents work, then the next `chat` interrupt payload for the screen to render. Each answer is a `UserMessage`.
@@ -127,7 +128,7 @@ Both `POST` endpoints stream newline-delimited JSON (`application/x-ndjson`): `p
 
 ## Mock catalog
 
-The [product fixture](data/mock/products.psv) contains 64 tops, 47 jackets, 47 pairs of pants, and 31 dresses across 15 overlapping aesthetics. Listings use `example.invalid` URLs and `Mock` retailer labels. Prices and size availability are synthetic, including for recognizable retailer names. The [inspiration fixture](data/mock/inspiration.psv) combines outfit descriptions with color palettes. The mock image tool ranks descriptions using style keywords and shows three unseen references per round. The demo illustrates both products and references with color swatches.
+The [product fixture](data/mock/products.psv) contains 64 tops, 47 jackets, 47 pairs of pants, and 31 dresses across 15 overlapping aesthetics. Listings use `example.invalid` URLs and `Mock` retailer labels. Prices and size availability are synthetic, including for recognizable retailer names. The [inspiration fixture](data/mock/inspiration.psv) combines outfit descriptions with color palettes. The mock image tool ranks descriptions using style keywords and returns up to six unseen references per search. The demo illustrates both products and references with color swatches.
 
 For a comparison, try **Techwear waterproof black nylon technical vest utility jacket** and **Old Money cable-knit cream wool sweater navy club blazer** in separate sessions. Use one top, one jacket, size M, and a $380 budget in both runs. For a closer constraint test, request a black oversized hoodie. The catalog includes seven near-matches from $31 to $298 with differences in branding, drawstrings, zipper construction, fabric, and availability. The scripted Critic exercises rejection, appeal, and constraint paths. Judging subtler preferences such as hood construction requires a model adapter.
 
@@ -135,7 +136,7 @@ For a comparison, try **Techwear waterproof black nylon technical vest utility j
 
 | Agent | Entry points | Behavior |
 | --- | --- | --- |
-| Style Curator | `take_turn`, `rewrite_profile`, `search_images` | Chooses one action per step in the conversation, including shopping and purchasing (`fashion/pipeline/purchase.py`). Uses inspiration, approvals, denials, and cart removals to update the style. The graph stores up to 20 liked and 10 disliked style descriptions (text, not images), evicting the oldest first. |
+| Style Curator | `take_turn`, `rewrite_profile`, `search_images` | Chooses one action per step in the conversation, including shopping and purchasing (`fashion/pipeline/purchase.py`). Uses inspiration, the board, and stated preferences to update the style. Up to 20 liked style descriptions (text, not images) reach the Shopper and Critic, evicting the oldest first. There are no negative examples. |
 | Shopper | `propose`, `consider_appeal` | Searches the missing categories and chooses one plausible candidate. It receives the Critic's rejection reason and may appeal once per product. |
 | Critic | `judge`, `trim` | Uses the same style references as the Shopper and a stricter prompt. It makes the final appeal decision and chooses items to trim when verification brings the cart over budget. |
 
@@ -145,7 +146,7 @@ The graph applies state updates and enforces final rejections, appeal history, a
 
 1. **Model** — Implement `MultimodalModel.generate` (`fashion/models/base.py`) in a new adapter under `fashion/models/`. Convert the task, instructions, context, and role-labelled images to the provider's format. Return structured data and input/output token counts in `ModelResponse`. All three agents receive the same adapter instance. For estimated API cost, return the cost directly or configure the input and output rates per million tokens.
 2. **Product search** — Implement `ProductSearchTool.search` and `get_product_details` (`fashion/providers/products.py`). Normalize categories and letter sizes, use stable unique IDs across retailers, and honor exclusions, size, maximum price, and result limits. The Shopper calls details after selecting a candidate. The offline JSON adapter uses this same interface. Shop MCP goes in `fashion/providers/shop_mcp.py`.
-3. **Inspiration search** — Implement `ImageSearchTool.search` (`fashion/providers/images.py`) with text and image references. Return image URLs, source URLs, and optional descriptions. Use the exclusion set to skip references already seen. Pinterest goes in `fashion/providers/pinterest.py`.
+3. **Inspiration search** — Implement `ImageSearchTool.search` (`fashion/providers/images.py`) with a text query. Return image URLs, source URLs, and captions, and skip the excluded URLs. `fashion/providers/serper.py` is the live adapter.
 4. **Verification and carts** — Implement `VerificationTool.verify_item`, `RetailerCartTool.create_cart`, and `get_checkout_link` (`fashion/providers/carts.py`). Return authoritative current product details with cartability for the requested size. Create one cart per group, honor the idempotency key on retries, and raise `CartToolError` for a recoverable checkout failure.
 5. **Wire the adapters** — Keep credentials in environment variables and inject adapters where the graph is built. Use `fashion/demo.py` as the local wiring example.
 
@@ -156,7 +157,7 @@ python -m evaluation.evaluate
 python -m pytest -q
 ```
 
-The evaluation runs ten handcrafted profiles through the single-agent baseline and multi-agent workflow with the same handwritten style and constraints. The independent evaluator gets products and reference criteria with system names and Critic decisions omitted. Recommendation quality is scored before review, and constraint metrics are recorded both before review and after verification. The JSON report includes per-profile ratings, interaction traces, model calls, tokens, estimated cost, timing, and aggregated metrics. The Critic effectiveness score is the difference in independently rated suitability between final approvals and final rejections, in percentage points. Empty recommendation sets and unavailable metrics appear as JSON `null`. Evaluator usage is recorded separately from the recommendation runs.
+The evaluation runs ten handcrafted profiles through the single-agent baseline and multi-agent workflow with identical confirmed style and constraints. The independent evaluator gets products and reference criteria with system names and Critic decisions omitted. Recommendation quality is scored before review, and constraint metrics are recorded both before review and after verification. The JSON report includes per-profile ratings, interaction traces, model calls, tokens, estimated cost, timing, and aggregated metrics. The Critic effectiveness score is the difference in independently rated suitability between final approvals and final rejections, in percentage points. Empty recommendation sets and unavailable metrics appear as JSON `null`. Evaluator usage is recorded separately from the recommendation runs.
 
 The default export is `evaluation/results/comparison.json`. Use `--output` for another path, `--profiles` to load a different profile file, and `--catalog` to load a fixed JSON array matching `Product` in `fashion/core/schemas.py`. To use an injected model and a live, read-only product source for a smoke run, call `evaluation.evaluate.run_comparison` in Python. Both systems have simulated verification and the multi-agent checkout is wired directly to simulated carts. Use a fixed catalog for the offline experiment. The fixture and scripted model are intended for smoke testing; the exported results from that setup cannot support a conclusion about recommendation quality.
 
@@ -165,7 +166,7 @@ The default export is `evaluation/results/comparison.json`. Use `--output` for a
 | Owner | Independently implementable work |
 | --- | --- |
 | Model and Critic | Choose the shared multimodal model, implement its adapter and usage reporting, tune strict review and rare appeals. |
-| Style Curator and UI | Select Pinterest or another image source, build its adapter, and choose the web UI framework. Use the `chat` interrupt payload to connect the screen. |
+| Style Curator and UI | Choose the web UI framework. Use the `chat` interrupt payload to connect the screen. |
 | Shopper | Select Shop MCP or another product source, implement search and details, and tune search queries and exploratory selection. |
 | Purchasing | Select and test a retailer cart integration, implement stock/category/cartability checks, and verify retailer checkout link retrieval. |
 | Jason / evaluation | Pick the fixed dataset, map it to `Product`, refine the reference criteria, and run the controlled comparison with the selected model. |

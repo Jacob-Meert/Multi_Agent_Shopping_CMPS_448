@@ -35,7 +35,7 @@ class IndependentEvaluator:
         if key not in self.cache:
             self.cache[key] = self.session.ask(
                 "evaluate_recommendation",
-                "Assess this item independently against the style and reference criteria. "
+                "Assess this item independently against the confirmed style and reference criteria. "
                 "Rate style relevance from 1 (conflicting), 2 (weak), 3 (mixed), 4 (strong), "
                 "to 5 (exceptional). Mark suitable for a strong or exceptional match with no "
                 "explicit preference violation. State any violation and give a short justification.",
@@ -90,7 +90,7 @@ def objective(
     return {
         "category_fulfillment_rate": Measurement(fulfilled_quantity(user.categories, cart),
                                                   sum(user.categories.values())),
-        "budget_compliance": Measurement(int(cart_total(cart) <= user.budget), 1),
+        "budget_compliance": Measurement(int(user.budget is None or cart_total(cart) <= user.budget), 1),
         "size_compliance": Measurement(sum(item.size == user.size and size_available(item.product, user.size)
                                            for item in cart), len(cart)),
         "product_validity": Measurement(sum(valid(item.product) for item in cart), len(cart)),

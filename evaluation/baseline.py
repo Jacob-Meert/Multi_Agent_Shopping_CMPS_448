@@ -35,12 +35,12 @@ def run_baseline(
     interactions: list[Interaction] = []
     constraints = user.constraints()
     while missing_categories(user.categories, cart):
-        candidates, _ = collect_candidates(products, style, constraints, cart, excluded)
+        candidates, _ = collect_candidates(products, style, constraints, cart, excluded, style.taste_profile)
         if not candidates:
             break
         choice = choose_product(
             session, "baseline_select",
-            "Interpret the style. Choose one recommendation that fits it and fills the "
+            "Interpret the confirmed style. Choose one recommendation that fits it and fills the "
             "shopping request, or return null when none is suitable. Return a candidate ID.",
             shopping_context(style, constraints, cart), candidates,
         )
@@ -57,6 +57,6 @@ def run_baseline(
                                         product_id=product.id, detail=choice.rationale))
 
     final_cart = purchase.verify(SimulatedCartTool(products), constraints, cart)
-    while cart_total(final_cart) > user.budget:
+    while user.budget is not None and cart_total(final_cart) > user.budget:
         final_cart.remove(max(final_cart, key=lambda item: item.product.price))
     return RecommendationRun(cart, final_cart, monotonic() - started, session.usage, interactions)

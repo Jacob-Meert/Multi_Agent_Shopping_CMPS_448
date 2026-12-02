@@ -16,9 +16,10 @@ from fashion.providers.products import CatalogProductSearch, ProductQuery
 def test_intake_and_shared_state():
     values = {"inspiration_images": ["upload"], "categories": {" Top ": 2}, "budget": "50.35", "size": " m "}
     user = UserInput.model_validate(values)
-    state = {**user.model_dump(), "liked": [StyleReference(image_url="upload", description="Knit")], "disliked": [],
+    state = {**user.model_dump(), "liked": [StyleReference(image_url="upload", description="Knit")],
              "taste_profile": "Clean lines"}
-    assert constraints_from(state).model_dump() == {"categories": {"top": 2}, "budget": Decimal("50.35"), "size": "M"}
+    assert constraints_from(state).model_dump() == {"categories": {"top": 2}, "budget": Decimal("50.35"), "size": "M",
+                                                     "request": ""}
     assert style_from(state).liked == state["liked"]
 
 

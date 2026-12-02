@@ -62,7 +62,7 @@ def test_black_oversized_hoodies_include_constraint_and_critic_cases():
 def test_mock_image_search_paginates_thirty_six_distinct_palettes():
     images = MockImageSearch()
     seen = set()
-    while batch := images.search("Preppy rugby knit", [], seen):
+    while batch := images.search("Preppy rugby knit", seen):
         assert len(batch) == 6
         assert all(image.image_url.startswith("data:image/png;base64,") for image in batch)
         urls = {image.image_url for image in batch}
@@ -85,10 +85,9 @@ def test_demo_uses_style_fixture_for_distinct_inspiration_and_carts():
             config,
         )
         references = state["__interrupt__"][0].value["images"]
-        assert references[0]["summary"].lower().startswith(style.replace("-", " "))
+        assert any(image["summary"].lower().startswith(style.replace("-", " ")) for image in references)
         state = graph.invoke(Command(resume={
-            "text": "Go shopping",
-            "ratings": [{"image_url": image["image_url"], "approved": True} for image in references],
+            "text": "Go shopping", "style_confirmed": True,
         }), config)
         assert state["__interrupt__"][0].value["kind"] == "chat"
         assert len(state["cart"]) == 2
@@ -101,9 +100,9 @@ def test_demo_uses_style_fixture_for_distinct_inspiration_and_carts():
 def test_mock_image_search_prioritizes_explicit_y2k_over_shared_details():
     images = MockImageSearch()
     query = "Y2K-inspired outfits with navy straight track pants and red fitted sleeves"
-    batch = images.search(query, [], set())
+    batch = images.search(query, set())
     assert {image.source_url.rsplit("/", 1)[-1] for image in batch[:2]} == {"y2k-orbit", "y2k-satellite"}
 
-    next_batch = images.search(query, [], {image.image_url for image in batch})
+    next_batch = images.search(query, {image.image_url for image in batch})
     assert len(next_batch) == 6
     assert {image.image_url for image in batch}.isdisjoint(image.image_url for image in next_batch)

@@ -10,7 +10,7 @@ This document is the shared spec for teammates and for any coding agent building
 
 A user provides inspiration photos and/or a text description of a style, plus what they want to buy. Three agents work in a loop that starts and ends with the Style Curator:
 
-1. **Style Curator** chats with the user throughout. It refines their style using Pinterest, goes shopping when told to, presents the cart, and handles the purchase.
+1. **Style Curator** chats with the user throughout. It refines their style using web image search (Serper), goes shopping when told to, presents the cart, and handles the purchase.
 2. **Shopper** searches for products that roughly match the style and proposes them one at a time.
 3. **Critic** strictly judges each proposed item against the user's style and decides whether it enters the cart.
 
@@ -32,6 +32,7 @@ The user sees one unified cart and never has to visit sites one by one.
 - **Persistence:** session only. Everything lives in LangGraph state while the app runs. Nothing is saved to disk.
 - **Model:** all three agents use the **same multimodal model**. They differ only in prompt, context, and tools. Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API, for the entire repository. The ID is fixed in `fashion/models/claude.py` and is not configurable.
 - **Framework:** LangGraph.
+- **Input:** one chat box. No form fields.
 - **UI:** web UI (specific library **TBD**).
 
 ---
@@ -40,10 +41,16 @@ The user sees one unified cart and never has to visit sites one by one.
 
 | Input | Notes |
 |---|---|
-| Inspiration | Photos, a text description, or both |
-| Clothing categories | What to buy, e.g. 2 tops, 1 jacket, 1 pants |
-| Budget | Total for the cart |
-| Size | Letter size (S, M, L, etc.) |
+| Chat text | Style, items wanted, budget, and size, all in the user's own words. There are no separate fields |
+| Photos (optional) | Inspiration images attached to the first message |
+
+The Curator reads these from the conversation:
+
+| Value | If missing |
+|---|---|
+| Items (any clothing category, with counts) | Vital. The Curator asks |
+| Size (letter size) | The Curator asks. If the user has no preference, it is left out of the search |
+| Budget (total for the cart) | Not vital. Left out of the search |
 
 All agents are told these constraints. The **Style Curator has the final say** on whether they are met.
 
@@ -55,28 +62,28 @@ All agents share one multimodal model. The table summarizes each agent; details 
 
 | Agent | Stance | Main inputs | Main outputs | Talks to |
 |---|---|---|---|---|
-| Style Curator | Collaborative on style, rule enforcer at purchase | User inspiration, user approve/deny feedback, removed cart items, final cart, constraints, chat messages | Liked and disliked style descriptions, text taste profile, verified per-retailer carts, checkout links | User, (feeds) Shopper and Critic, Critic (budget overflow) |
-| Shopper | Loose, exploratory | Taste profile, liked and disliked style descriptions, constraints, rejection reasons | Item proposals, at most one appeal per item | Critic |
+| Style Curator | Collaborative on style, rule enforcer at purchase | User inspiration, the inspiration board, final cart, constraints, chat messages | Liked style descriptions, text taste profile, verified per-retailer carts, checkout links | User, (feeds) Shopper and Critic, Critic (budget overflow) |
+| Shopper | Loose, exploratory | Taste profile, liked style descriptions, constraints, rejection reasons | Item proposals, at most one appeal per item | Critic |
 | Critic | Strict, adversarial | Same as Shopper, plus each proposed item | Approve or reject (with reason), final call on appeals, budget trims | Shopper, Style Curator |
 
 ### Design decision: view each image once, then use text (saves tokens)
 
 **Decision:** during shopping, the model views a clothing image **at most once per session**. That view produces a detailed text description, and every later step uses the text. **Do not add images to any other agent call without checking with the team.**
 
-**Why:** images are expensive input. The earlier design kept the style references as images (up to 20 liked and 10 disliked) and resent them with every Shopper and Critic call, so a single shopping trip could send them dozens of times, before appeals. Now they are stored as text descriptions, so no style images are sent while shopping; the only images viewed during shopping are product photos, each once, when first proposed.
+**Why:** images are expensive input, and the earlier design resent them on every call. With up to 20 style images and a Shopper plus a Critic call for every proposal, style images would be resent dozens of times per shopping trip, before appeals. Now they are sent zero times while shopping.
 
 | Image | Viewed when | What agents use afterwards |
 |---|---|---|
 | User upload | Once, at intake | Description in `liked` |
-| Pinterest result | Once, when searched (up to 6 per search) | Description in `liked` or `disliked` after the user's decision. Mismatches are discarded |
-| Product photo | Once, when first proposed (main photo only; other candidates are not viewed) | `appearance` text on the proposal and cart item |
+| Web image result | Once, when searched (up to 12 per search) | Description on the inspiration board if the Curator approves it. Mismatches are discarded. A photo the user X's is removed along with its description |
+| Product photo | Once, when the Shopper finds the listing promising (main photo only; other candidates are not viewed). Without a readable photo the item is skipped | `appearance` text on the proposal and cart item |
 
 Rules for anyone changing the code:
 - `fashion/models/vision.py` is the only shopping-agent code that may send images to the model. The Shopper, Critic, Curator conversation, taste profile rewrite, appeals, and budget trim send text only (`images=[]`).
 - The **user** still sees the real inspiration images and product photos. URLs are kept for display, duplicate checks, and image search references, not for later model calls.
-- Descriptions state only what is visible, and list unclear details as uncertain. The user's approval and reason are stored separately from the description.
-- The Shopper and Critic receive the full liked and disliked descriptions. An image affects shopping only after the user rates it or removes the item.
-- Viewed URLs are remembered, so an image that was rejected or could not be read is not viewed again. An unreadable product photo falls back to the listing text.
+- Descriptions state only what is visible, and list unclear details as uncertain.
+- The Shopper and Critic receive the full liked descriptions: user uploads and the photos on the board. **There are no negative examples.** A removed photo or cart item is never shown to them.
+- Viewed URLs are remembered, so an image that was rejected or could not be read is not viewed again. Product descriptions are kept for the session, so a product that comes up again is not viewed again.
 - **Exception:** the independent evaluator (`evaluation/evaluator.py`) views product photos, once per distinct product record, because it must judge without relying on the agents' descriptions.
 - **Tradeoff:** details missing from a description are lost to every agent, so description quality matters. It has **not yet been tested with the real model**.
 - `test_each_image_is_viewed_once_and_only_by_view_tasks` in `tests/test_graph.py` enforces this.
@@ -87,22 +94,30 @@ Rules for anyone changing the code:
 **Style curation:**
 
 - Starts from the user's photos and/or text description.
-- Searches Pinterest and views up to **6** new images per search, **once each**. Matches get a heavily detailed text description; the rest are discarded and not viewed again.
-- User-uploaded photos are also viewed and described once, at intake, and count as approved.
-- Shows the matching images to the user. The user **approves or denies each image**, with an optional reason.
-- Repeats for as long as the user wants. There is no minimum image count. The user **telling the Curator to shop** is the only handoff condition. The **Go shopping** button is the direct version: it starts the shop action without a Curator model call, so the model cannot misread it.
-- Owns the **text taste profile** and rewrites it whenever new feedback arrives, including image ratings, removed cart items, and preferences stated in chat.
+- Searches the web for images with Serper. Every query asks for **aesthetic clothing outfit** pictures, in the Curator's prompt and enforced in code. Pinterest, Instagram, TikTok, and Facebook results are skipped (Pinterest's guidelines prohibit unauthorized data extraction, and the others blocked their full-size images). Images are not saved to disk.
+- If the user has not said menswear, womenswear, or either, the Curator asks once before the first search and puts the answer in the query.
+- A photo whose site refuses access (for example in `robots.txt`) is skipped, with no other copy viewed in its place. It does not count as a view.
+- Declines any photo whose main garments conflict with a stated preference.
+- Views up to **12** new images per search, **once each**, and stops when the board is full. Approved images get a heavily detailed text description and appear on the **inspiration board** one by one as they are approved; the rest are discarded and not viewed again.
+- User-uploaded photos are also viewed and described once, at intake, and count as liked.
+- The board holds **6** photos. The user can **X any photo** to remove it, which frees a spot. The next search fills the open spots. A removed photo is not shown again and is not used as a negative example.
+- Repeats for as long as the user wants. There is no minimum image count. The first message describes both the style and what to buy; the Curator refines its understanding of the style and presents it each round.
+- The chat has two buttons: **Send** and **Go shopping**. Everything typed is interpreted by the Curator (refining, removing, purchasing, finishing).
+- Pressing **Go shopping** confirms the style and starts shopping for the items in the conversation. It is the only way to unlock shopping, enforced in code; typing it is not enough the first time. The Curator asks for a missing item or size while refining; after the press it asks only if it does not know what to buy. The style stays confirmed for the session, so later trips can be requested in chat.
+- Owns the **text taste profile** and rewrites it when the board changes or the user states a preference in chat. Until the style is confirmed, every chat message is passed to the rewrite, so a short answer such as "menswear" is never lost. Photo removals are applied with the user's next message, so an X costs no model call by itself.
 
 **Outputs:**
-- **Liked styles:** text descriptions (plus the user's reason) of user uploads and approved Pinterest images. Agents read the text, never the image. Capped at **20**, oldest dropped first (FIFO). User uploads are not protected from eviction.
+- **Liked styles:** text descriptions of user uploads and the photos on the board. Agents read the text, never the image. Capped at **20**, oldest dropped first (FIFO). User uploads are not protected from eviction.
 - **Text taste profile:** a written description of the user's taste, updated over time.
 - **Verified per-retailer carts and checkout links** (from purchasing, below).
+
+**Retailer carts:** the app's cart is the source of truth, and each store's real cart is kept matching it, without an account. A Critic approval adds the item to that store's cart; a user removal, failed check, or budget trim takes it out. A store that cannot be reached is reported and retried at the next change or purchase.
 
 **Purchasing** (when the user asks to purchase):
 - Checks every item against the specs (letter size available, correct category, can be added to a cart). Items that fail are **dropped silently**.
 - Checks the cart total against the budget. If over budget, sends the cart to the **Critic** to trim, then rechecks.
-- Groups items by retailer and loads **one cart per retailer** behind the scenes (e.g. via Shop MCP).
-- Returns checkout links. The user sees a single unified cart and pays on each retailer's site themselves.
+- Checks that the **one cart per retailer** (below) matches the app's cart.
+- Returns each retailer cart's link. The user sees a single unified cart and pays on each retailer's site themselves.
 - Reports any cart-loading failure to the user. The user can then **retry the purchase**, redo style curation, shop again, or finish. These choices are also available after a successful purchase attempt.
 - A retry reruns verification and the budget check, since stock and prices may have changed.
 
@@ -110,15 +125,14 @@ Rules for anyone changing the code:
 **Job:** find candidate products and propose them to the Critic one at a time.
 
 - Prompted to be **loose**. Proposes items that plausibly fit, including ones that stretch the style a bit.
-- Sees the same style inputs as the Critic (taste profile, liked and disliked style descriptions) plus the constraints. Picks from listing text. The main photo of each proposed product is then viewed and described once, and that text is reused by the Critic, appeals, and trimming. Its looser behavior comes **only from its prompt**.
+- Sees the same style inputs as the Critic (taste profile, liked style descriptions) plus the constraints. Writes a short search query from few-shot examples. Reads **listing text only** to find a promising item, then views that item's main photo **once** and writes its own description. It can **decline the item after viewing**. No one views the photo again until the user does. Its looser behavior comes **only from its prompt**.
 - On rejection it gets **the reason only**. The rejected item is dropped and must not be proposed again.
 - **Appeal:** for a given item the Shopper may send **one** message to argue the Critic is wrong. It should only appeal when it believes the item is an exceptionally good fit and the Critic is making a big mistake. The Critic's answer to the appeal is final.
 
 ### 4.3 Critic
 **Job:** gatekeeper for the cart.
 
-- Prompted to be **strict**. Judges each proposed item against the taste profile, the liked and disliked style descriptions, and the constraints. Sees **text only**.
-- **Hard rules first:** before any model call, plain code (`candidate_issue` in `fashion/core/rules.py`) rejects a proposal whose category is already filled or was not requested, whose letter size is unavailable, or that costs more than the remaining budget. The Shopper filters its candidates with the same check.
+- Prompted to be **strict**. Judges each proposed item against the taste profile, the liked style descriptions, and the constraints. Sees **text only**.
 - Approve: the item goes into the cart. This is the **only** way an item enters the cart, enforced in code. The Shopper has no cart access.
 - Reject: the item is dropped and a short reason goes back to the Shopper.
 - Answers at most one appeal per item. Its decision is final.
@@ -130,23 +144,25 @@ Rules for anyone changing the code:
 
 ```mermaid
 flowchart TD
-    A[User intake: inspiration, categories, budget, size] --> P[Write taste profile]
+    A[User's first message and optional photos] --> P[Write taste profile]
     P --> B{Style Curator picks an action}
-    B -->|reply| U[User chats, rates images, removes items]
+    B -->|reply| U[User chats, X's photos, removes items]
     U --> P
-    B -->|search inspiration| S[Pinterest search] --> B
-    B -->|rate images / remove items / record preference| P
-    B -->|shop| D
+    B -->|search inspiration| S[Serper search, approved photos stream onto the board] --> B
+    B -->|remove photos / remove items / record preference| P
+    B -->|shop, only after Go shopping is pressed| D0
     subgraph Shopping
-        D[Shopper proposes item] --> E{Critic}
-        E -->|approve| F[Add to cart]
+        D0[Shopper searches and picks a promising listing] --> D1{Shopper views photo once}
+        D1 -->|declines| I
+        D1 -->|recommends| D[Shopper proposes item] --> E{Critic}
+        E -->|approve| F[Add to app cart and store cart]
         E -->|reject + reason| G{Shopper appeals? once}
         G -->|no| I
         G -->|yes| H{Critic final decision}
         H -->|approve| F
         H -->|reject| I
         F --> I{Stop condition?}
-        I -->|no| D
+        I -->|no| D0
     end
     I -->|yes| B
     B -->|purchase or retry: verify, trim if over budget, load carts| B
@@ -154,15 +170,15 @@ flowchart TD
 ```
 
 ### Step by step
-1. **Intake.** User gives inspiration (photos and/or text), categories, budget, size. The Curator writes the first taste profile.
-2. **Chat.** The Curator chooses one action at a time: search inspiration, rate images, record a preference, remove items, shop, purchase, finish, or reply. Replying waits for the user. Invalid actions are returned to the Curator as errors, and the number of actions per user message is capped.
-   - The user can also rate images and remove cart items directly in the UI. New feedback always triggers a taste profile rewrite.
-   - Removed items and denied images are added, as text, to the **disliked styles** (capped at **10**, oldest dropped first). Removed items are not refilled until the user asks to shop again.
-3. **Shopping.** Started when the user tells the Curator to shop. New categories are **added to what is already in the cart** and replace any unfilled request. With no new categories, it continues the open request. Per item: Shopper proposes, Critic approves or rejects, Shopper may appeal once, Critic decides.
+1. **Intake.** User sends a first chat message, optionally with photos. The Curator writes the first taste profile.
+2. **Chat.** The Curator chooses one action at a time: search inspiration, remove photos, record a preference, remove items, shop, purchase, finish, or reply. Replying waits for the user. Invalid actions are returned to the Curator as errors, and the number of actions per user message is capped.
+   - The user can also X photos off the board and remove cart items directly in the UI. A changed board or a stated preference triggers a taste profile rewrite.
+   - Removed cart items leave the cart and are not proposed again, but they do not change the style. They are not refilled until the user asks to shop again.
+3. **Shopping.** Starts when the user presses **Go shopping**. After that, the user can ask for more shopping in chat. New categories are **added to what is already in the cart** and replace any unfilled request. With no new categories, it continues the open request. Per item: Shopper searches, views one promising item, and proposes it or declines it, Critic approves or rejects, Shopper may appeal once, Critic decides.
    - **Stops when any of these is true:**
      - every requested category is filled
      - the remaining budget cannot fit another item, or no matching products remain
-   - There are no time, token, or proposal cutoffs. Every proposal is either added to the cart or excluded from later proposals, so a trip always ends.
+   - There are no time, token, or proposal cutoffs. Every proposal is added to the cart, declined, or rejected, and declined or rejected items are not proposed again, so a trip always ends.
    - Control always returns to the Curator, which presents the cart. Shopping again keeps the cart and rejections.
 4. **Purchase.** Curator drops items with bad specs (silently), sends over-budget carts to the Critic for silent trimming, loads per-retailer carts, and returns checkout links or reports a failure. The conversation then continues, so the user can retry or keep shopping.
 5. **Finish.** The session ends when the user says they are done.
@@ -173,7 +189,7 @@ flowchart TD
 
 | From | To | Message | When |
 |---|---|---|---|
-| User | Curator | Chat, image ratings, cart removals | Any time |
+| User | Curator | Chat, photos X'd off the board, cart removals | Any time |
 | Curator | Shopper, Critic | Taste profile, style descriptions, shopping request (via shared state) | Step 3 |
 | Shopper | Critic | Item proposal | Step 3, each item |
 | Critic | Shopper | Approve, or reject + reason | Step 3, each item |
@@ -190,36 +206,34 @@ The Curator passes style information only through shared state, which the other 
 
 ## 7. Tools
 
-Tools are listed by their names in the code. External tools are interfaces in `fashion/providers/`; the real adapters (Pinterest, Shop MCP) are **TBD** unless noted. All three `view_*` tools live in `fashion/models/vision.py`, the only agent code that sends images to the model.
+Tools are listed by what they need to do. Specific implementations are **TBD** unless noted.
 
 ### Style Curator
-| Tool | What it must do | Implementations |
+| Tool | What it must do | Candidate |
 |---|---|---|
-| `ImageSearchTool.search` (`fashion/providers/images.py`) | Given text queries and/or reference images, return style images with image URLs and source links | `MockImageSearch` (`fashion/demo.py`) today. Live: `PinterestImageSearch` stub (`fashion/providers/pinterest.py`), **TBD** (**risk:** Pinterest API access tiers and whether general search is supported need checking; another image source is acceptable) |
-| `view_uploads` / `view_inspiration` (`fashion/models/vision.py`) | View an uploaded or inspiration image once and return a detailed text description | The shared model |
-| `VerificationTool.verify_item` (`fashion/providers/carts.py`) | Return the product's current details and whether the user's letter size can be added to a cart. `verify` (`fashion/pipeline/purchase.py`) runs on top of it and drops items whose category changed, whose size is unavailable, that are duplicates, or that exceed the requested count per category | `SimulatedCartTool` (`fashion/providers/carts.py`) today. Live: `ShopMCPTool` stub (`fashion/providers/shop_mcp.py`), **TBD** |
-| `RetailerCartTool.create_cart` (`fashion/providers/carts.py`) | Create one cart per retailer containing all of its items in a single call. Honor the idempotency key so a retry does not create a duplicate cart. Raise `CartToolError` for a retailer failure the user can retry; that retailer is reported as unavailable and the others still get checkout links | `SimulatedCartTool` (`fashion/providers/carts.py`) today. Live: `ShopMCPTool` stub (`fashion/providers/shop_mcp.py`), **TBD** (ideally `https://mcp.shop.com`) |
-| `RetailerCartTool.get_checkout_link` (`fashion/providers/carts.py`) | Return the checkout URL for each retailer cart | `SimulatedCartTool` (`fashion/providers/carts.py`) today. Live: `ShopMCPTool` stub (`fashion/providers/shop_mcp.py`), **TBD** |
+| `search` (web images) | Given a text query, return style images with image URLs and source links | Serper Google Images (`fashion/providers/serper.py`, needs `SERPER_API_KEY`). Chosen over Pinterest, whose public search needs approval |
+| `view_uploads` / `view_inspiration` / `view_product` | View an image once and return a detailed text description | `fashion/models/vision.py`, using the shared model. The only agent code that sends images |
+| `verify_item` | Confirm the user's letter size is in stock, the category is right, and the item can be added to a cart | Shop MCP `lookup_catalog` |
+| `create_cart` / `update_cart` | Keep one cart per retailer matching the app's cart. Run by code, not chosen by an agent | Shop MCP `create_cart`, `update_cart` (`https://mcp.shop.com`). Never `complete_checkout` |
+| `get_checkout_link` | Return the checkout URL for each retailer cart | Shop MCP cart `continue_url` |
 
 ### Shopper
-| Tool | What it must do | Implementations |
+| Tool | What it must do | Candidate |
 |---|---|---|
-| `ProductSearchTool.search` (`fashion/providers/products.py`) | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | `CatalogProductSearch` (`fashion/providers/products.py`): the mock catalog today and the fixed evaluation catalog. Live: `ShopMCPTool` stub (`fashion/providers/shop_mcp.py`), **TBD** (may be a different search tool) |
-| `ProductSearchTool.get_product_details` (`fashion/providers/products.py`) | Fetch full details for one product (all images, size availability, current price) | Same implementations as `ProductSearchTool.search` |
-| `view_product` (`fashion/models/vision.py`) | View a proposed product's main photo once and return a detailed `appearance` description, which the Critic, appeals, and trimming reuse | The shared model |
+| `product_search` | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | Shop MCP `search_catalog`, using only: query, category (when it maps to a Shopify category), maximum price (remaining budget), and size. US and USD. Offline catalog for evaluation |
+| `get_product_details` | Fetch full details for one product (all images, size availability, current price) | Same source as `product_search` |
 
 ### Critic
-The Critic has no tools. It judges each proposal's text against the taste profile and the liked and disliked style descriptions with the shared model (`critic.judge`, text only). It does not search; it only judges what the Shopper brings.
+| Tool | What it must do | Candidate |
+|---|---|---|
+| `compare_to_style` | Compare a product's text to the liked style descriptions | Shared model, text only. Optional embedding similarity score (**TBD**) |
+
+The Critic does not search. It only judges what the Shopper brings.
 
 ### Shared
 | Tool | What it must do |
 |---|---|
-| `cart_total` / `remaining_budget` (`fashion/core/rules.py`) | Compute the cart total and remaining budget. Plain code, not an LLM |
-| `candidate_issue` (`fashion/core/rules.py`) | Hard-rule check used by the Shopper (to filter candidates) and the Critic (to reject before the model call): category still needed, size available, within remaining budget |
-| `missing_categories` (`fashion/core/rules.py`) | What is still left to buy. Shopping stops when it is empty |
-| `proposal_allowed` (`fashion/core/rules.py`) | Block re-proposing an item that is already in the cart or was rejected or removed |
-| `can_appeal` (`fashion/core/rules.py`) | Allow at most one appeal per item |
-| `append_fifo` (`fashion/core/rules.py`) | Keep the liked (20) and disliked (10) style lists capped, dropping the oldest first |
+| `check_budget` | Compute the cart total and remaining budget. Plain code, not an LLM |
 
 ---
 
@@ -228,8 +242,8 @@ The Critic has no tools. It judges each proposal's text against the taste profil
 The schema lives in `fashion/core/state.py`, with records in `fashion/core/schemas.py`. Main groups: user inputs, conversation (messages and the Curator's current action), style, shopping, usage, and checkout.
 
 ### Graphs
-- **Main** (`fashion/pipeline/graph.py`): `intake`, `view_photos`, `curator`, `reply` (the only human-in-the-loop interrupt), `search_inspiration`, `rate_images`, `remove_items`, `update_profile`, `rewrite_profile`, `shop`, `shopping`, `shopping_report`, `purchase`
-- **Shopping subgraph** (`fashion/pipeline/shopping.py`): `start_shopping`, `stop_check`, `shopper_propose`, `critic_judge`, `shopper_appeal`, `critic_appeal`
+- **Main** (`fashion/pipeline/graph.py`): `intake`, `view_photos`, `curator`, `reply` (the only human-in-the-loop interrupt), `search_inspiration`, `remove_images`, `remove_items`, `sync_store_carts`, `update_profile`, `rewrite_profile`, `shop`, `shopping`, `shopping_report`, `purchase`
+- **Shopping subgraph** (`fashion/pipeline/shopping.py`): `start_shopping`, `stop_check`, `shopper_propose`, `critic_judge`, `shopper_appeal`, `critic_appeal`, `sync_store_carts`
 - **Purchase tool** (`fashion/pipeline/purchase.py`): run by the Curator's `purchase` node. It is not a separate agent or graph
 
 Agents are passed to `build_graph` as `Agents(curator, shopper, critic)`. The contracts are in `fashion/agents/base.py`, and any object that matches can be swapped in without changing the graphs.
@@ -240,23 +254,29 @@ Agents are passed to `build_graph` as `Agents(curator, shopper, critic)`. The co
 
 | Setting | Default |
 |---|---|
-| Images viewed per search | 6 |
+| Images viewed per search | 12 |
 | Liked styles cap | 20 |
-| Disliked styles cap | 10 |
+| Inspiration board size | 6 |
 | Eviction policy | Oldest first |
 | Appeals per item | 1 |
+
+**API keys.** Each teammate sets these in their own `.env` at the repo root. `.env` is git-ignored; never commit, paste, or hardcode a value. `.env.example` lists the names.
+
+| Variable | Used for | Needed when |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Claude Haiku 5.5, for all agents | Running without `--mock` (paid). When it is empty, the scripted model runs instead |
+| `SERPER_API_KEY` | Inspiration image search (`fashion/providers/serper.py`) | Running with `--live`. When it is empty, the board uses mock images |
+
+Shop MCP needs no key.
 
 ---
 
 ## 10. Run modes
 
-| Mode | Taste profile | Inspiration images | Products | Purchasing (Style Curator) | Model |
-|---|---|---|---|---|---|
-| Mock demo (runs today) | Built by the user chatting with the Curator | Mock fixture (`data/mock/`) | Mock catalog (`data/mock/`) | Simulated, no real carts | Scripted mock, or Haiku 5.5 if `ANTHROPIC_API_KEY` is set |
-| Live demo (target) | Built by the user chatting with the Curator | Pinterest (**TBD**) | Shop MCP (**TBD**) | Real retailer carts and checkout links via Shop MCP | Haiku 5.5 |
-| Evaluation (offline) | Handwritten (`evaluation/profiles.json`), Curator skipped | Not used | Fixed catalog (**TBD**; mock catalog until chosen) | Simulated, no real carts | Scripted mock by default, Haiku 5.5 with `--model claude` |
-
-The three choices are independent: the model can be swapped in any mode, and only the evaluation uses handwritten profiles.
+| Mode | Style source | Product source | Purchasing (Style Curator) |
+|---|---|---|---|
+| Demo (live) | Serper web image search | Live product search | Real retailer carts, checkout links |
+| Evaluation (offline) | Fixed dataset | Fixed product catalog | Simulated, no real carts |
 
 The offline mode exists so evaluation runs are repeatable. Dataset and catalog choice: **TBD (owned by Jason)**.
 
@@ -264,8 +284,8 @@ The offline mode exists so evaluation runs are repeatable. Dataset and catalog c
 
 ## 11. Web UI screens
 
-1. **Intake form:** upload photos, text description, categories with counts, budget, size dropdown.
-2. **Chat:** one screen with the conversation, suggested images (approve / deny, optional reason), the cart (product photos, keep / remove), checkout links, and shortcut buttons for common requests. **Go shopping** starts shopping directly; the other shortcuts send a chat message to the Curator. Shows progress while the Shopper and Critic work.
+1. **First message:** one chat box, with optional photo attachments.
+2. **Chat:** one screen with the conversation, the inspiration board to the right of the chat (3 across, 2 down; photos appear as the Curator approves them; hover shows an X that removes the photo), **Send** and **Go shopping** buttons, the cart (product photos, keep / remove), checkout links. Shows progress while the Shopper and Critic work.
 3. **Finished:** end of session.
 
 ---
@@ -366,8 +386,7 @@ Implement a Python evaluation script that:
 
 1. Loads the predefined user profiles and offline product catalog.
 2. Runs each test case through both systems.
-3. Gives both systems the same handwritten style profile from
-   `evaluation/profiles.json` (the Curator conversation is skipped) to isolate
+3. Uses identical confirmed style profiles and inspiration sets to isolate
    the effectiveness of the shopping architecture.
 4. Passes the generated recommendations to an independent evaluator agent,
    without revealing which system produced them.
@@ -416,18 +435,13 @@ token usage, and API costs.
 - Fashion preferences are inherently subjective.
 - A small offline dataset may limit generalizability.
 - Offline evaluation does not fully capture live shopping conditions.
-- Using handwritten style profiles isolates the shopping architecture but
-  does not evaluate how well the Style Curator builds a profile.
+- Using confirmed style profiles isolates the shopping architecture but
+  does not independently evaluate the Style Curator's interactive performance.
 
 ---
 
 ## 13. Open items
 
 - Web UI library
-- Product search source (Shop MCP or something else)
-- Optional embedding similarity score to support the Critic's judgment
-- Pinterest access method
 - Offline dataset and catalog (Jason)
-- Retry behavior: an unchanged cart reuses its idempotency key. Replacing an earlier retailer cart after the cart changes is still undecided
-- Changing size mid-session (currently fixed at intake)
 - Whether already purchased items should leave the cart (the system cannot see payment, so the user would have to report it)

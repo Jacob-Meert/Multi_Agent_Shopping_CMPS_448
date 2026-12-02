@@ -24,7 +24,7 @@ The full tree is in `README.md` ("Repository layout"); keep it current when addi
 
 - `docs/authoritative/`: the spec (single source of truth).
 - `fashion/`: backend package. Import through it (`from fashion.core.schemas import Product`) and run from the repo root (`python -m fashion.api.server`).
-- `fashion/providers/`: new external integrations (Shop MCP, Pinterest, ...) go here, one file each.
+- `fashion/providers/`: new external integrations (Shop MCP, Serper, ...) go here, one file each.
 - `frontend/`: everything the browser loads.
 - `data/mock/`: fixtures.
 - `evaluation/results/`: evaluation output (CSV/JSON). Contents are git-ignored; the folder is kept via `.gitkeep`.
