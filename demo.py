@@ -49,7 +49,7 @@ class MockImageSearch:
                     InspirationImage(
                         image_url=_swatch(*row["palette"].split()),
                         source_url=f"https://example.invalid/style/{row['id']}",
-                        description=row["description"],
+                        caption=row["description"],
                     ),
                     row["aesthetic"].split("/") if row["aesthetic"] else [],
                 )
@@ -64,11 +64,11 @@ class MockImageSearch:
         def relevance(entry: tuple[InspirationImage, list[str]]) -> tuple[bool, int]:
             image, aesthetics = entry
             named_style = any(f" {aesthetic} " in phrase for aesthetic in aesthetics)
-            matches = len(words.intersection(findall(r"[a-z0-9]+", image.description.lower())))
+            matches = len(words.intersection(findall(r"[a-z0-9]+", image.caption.lower())))
             return named_style, matches
 
         unseen = [entry for entry in self.images if entry[0].image_url not in exclude_urls]
-        return [image for image, _ in sorted(unseen, key=relevance, reverse=True)[:3]]
+        return [image for image, _ in sorted(unseen, key=relevance, reverse=True)[:6]]
 
 
 class MockModel:
@@ -122,6 +122,18 @@ class MockModel:
     def _respond(self, task: str, context: dict) -> dict:
         if task == "curator_turn":
             return self._curator_turn(context)
+        if task.startswith("view_"):
+            # The mock cannot see, so it repeats the caption or listing.
+            text = context.get("caption") or context.get("listing") or "Uploaded style."
+            garment = {"type": "outfit", "colors": "", "material_and_texture": "", "fit_cut_and_length": "",
+                       "pattern": "", "details": text, "logos": "", "condition_or_wash": ""}
+            description = {"garments": [garment], "palette": "", "proportions_and_layering": "", "aesthetic": "",
+                           "formality": "", "season": "", "uncertain": "Scripted description."}
+            if task == "view_product":
+                return description
+            if task == "view_upload":
+                return {"description": description}
+            return {"matches": True, "summary": text, "description": description}
         if task == "curator_profile":
             profile = context["previous_profile"] or context["inspiration_text"] or "Style from uploaded inspiration."
             for feedback in context["image_feedback"]:

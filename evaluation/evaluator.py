@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from evaluation.baseline import RecommendationRun
-from llm import ImageInput, ModelSession, style_images
+from llm import ImageInput, ModelSession, style_text
 from schemas import CartItem, Interaction, Name, Product, Record, StyleProfile, UserInput
 from tools.constraints import cart_total, fulfilled_quantity, size_available
 from tools.product_search import ProductSearchTool
@@ -40,12 +40,12 @@ class IndependentEvaluator:
                 "to 5 (exceptional). Mark suitable for a strong or exceptional match with no "
                 "explicit preference violation. State any violation and give a short justification.",
                 {
-                    "style": self.profile.style.taste_profile,
+                    "style": style_text(self.profile.style),
                     "preferred": self.profile.preferred,
                     "disliked": self.profile.disliked,
                     "product": product.model_dump(mode="json", exclude={"image_urls"}),
                 },
-                style_images(self.profile.style) + [ImageInput(url, "item under review") for url in product.image_urls],
+                [ImageInput(url, "item under review") for url in product.image_urls],
                 Rating,
             )
         return self.cache[key]

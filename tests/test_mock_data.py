@@ -63,10 +63,10 @@ def test_mock_image_search_paginates_thirty_six_distinct_palettes():
     images = MockImageSearch()
     seen = set()
     while batch := images.search("Preppy rugby knit", [], seen):
-        assert len(batch) == 3
+        assert len(batch) == 6
         assert all(image.image_url.startswith("data:image/png;base64,") for image in batch)
         urls = {image.image_url for image in batch}
-        assert len(urls) == 3 and urls.isdisjoint(seen)
+        assert len(urls) == 6 and urls.isdisjoint(seen)
         seen.update(urls)
     assert len(seen) == 36
 
@@ -85,7 +85,7 @@ def test_demo_uses_style_fixture_for_distinct_inspiration_and_carts():
             config,
         )
         references = state["__interrupt__"][0].value["images"]
-        assert references[0]["description"].lower().startswith(style.replace("-", " "))
+        assert references[0]["summary"].lower().startswith(style.replace("-", " "))
         state = graph.invoke(Command(resume={
             "text": "Go shopping",
             "ratings": [{"image_url": image["image_url"], "approved": True} for image in references],
@@ -105,5 +105,5 @@ def test_mock_image_search_prioritizes_explicit_y2k_over_shared_details():
     assert {image.source_url.rsplit("/", 1)[-1] for image in batch[:2]} == {"y2k-orbit", "y2k-satellite"}
 
     next_batch = images.search(query, [], {image.image_url for image in batch})
-    assert len(next_batch) == 3
+    assert len(next_batch) == 6
     assert {image.image_url for image in batch}.isdisjoint(image.image_url for image in next_batch)

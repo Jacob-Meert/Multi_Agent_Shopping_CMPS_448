@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Any
 
-from llm import ImageInput, ModelSession, style_images
+from llm import ModelSession, style_text
 from schemas import Appeal, CartItem, Name, Product, Proposal, Record, ShoppingConstraints, StyleProfile
 from tools.constraints import candidate_issue, missing_categories, proposal_allowed, remaining_budget, size_available
 from tools.product_search import ProductQuery, ProductSearchTool
@@ -27,7 +27,7 @@ def shopping_context(
     style: StyleProfile, constraints: ShoppingConstraints, cart: list[CartItem]
 ) -> dict[str, Any]:
     return {
-        "taste_profile": style.taste_profile,
+        **style_text(style),
         "constraints": constraints.model_dump(mode="json"),
         "missing_categories": missing_categories(constraints.categories, cart),
         "remaining_budget": str(remaining_budget(constraints.budget, cart)),
@@ -67,20 +67,14 @@ def choose_product(
     model: ModelSession,
     task: str,
     instructions: str,
-    style: StyleProfile,
     context: dict[str, Any],
     candidates: list[Product],
 ) -> ProductChoice:
-    images = [
-        ImageInput(url, f"candidate {product.id}")
-        for product in candidates
-        for url in product.image_urls[:1]
-    ]
     return model.ask(
         task, instructions,
         {**context, "candidates": [product.model_dump(mode="json", exclude={"image_urls"})
                                   for product in candidates]},
-        style_images(style) + images, ProductChoice,
+        [], ProductChoice,
     )
 
 
@@ -98,10 +92,9 @@ def propose(
         return ShopperTurn(stop_reason=stop_reason)
     choice = choose_product(
         model, "shopper_propose",
-        "Explore loosely. Choose one plausible style match, including creative stretches. "
+        "Explore loosely, using the style descriptions and product listings. Choose one plausible style match, including creative stretches. "
         "The Critic will judge it strictly. Consider the latest rejection reason when present. "
         "Return one candidate ID or null if none is plausible.",
-        style,
         {**shopping_context(style, constraints, cart), "last_rejection_reason": last_rejection_reason},
         candidates,
     )
@@ -131,9 +124,10 @@ def consider_appeal(
         {
             **shopping_context(style, constraints, cart),
             "product": product.model_dump(mode="json", exclude={"image_urls"}),
+            "appearance": proposal.appearance,
             "rejection_reason": reason,
         },
-        style_images(style) + [ImageInput(url, "proposed product") for url in product.image_urls],
+        [],
         AppealChoice,
     )
     if response.argument is None:

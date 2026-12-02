@@ -6,8 +6,8 @@ from time import monotonic
 from pydantic import TypeAdapter
 
 from agents.base import Agents
-from claude_model import ClaudeModel
-from config import NEGATIVE_IMAGE_LIMIT, POSITIVE_IMAGE_LIMIT, Settings
+from claude_model import MODEL, ClaudeModel
+from config import DISLIKED_LIMIT, LIKED_LIMIT, Settings
 from demo import MockModel, mock_catalog
 from evaluation.baseline import RecommendationRun, run_baseline
 from evaluation.evaluator import EvaluationProfile, IndependentEvaluator, Measurement
@@ -93,8 +93,8 @@ def run_comparison(
     measurements: dict[str, list[dict[str, Measurement]]] = {"single_agent": [], "multi_agent": []}
     for profile in profiles:
         style = profile.style.model_copy(update={
-            "positive_images": append_fifo([], profile.style.positive_images, POSITIVE_IMAGE_LIMIT),
-            "negative_images": append_fifo([], profile.style.negative_images, NEGATIVE_IMAGE_LIMIT),
+            "liked": append_fifo([], profile.style.liked, LIKED_LIMIT),
+            "disliked": append_fifo([], profile.style.disliked, DISLIKED_LIMIT),
         })
         profile = profile.model_copy(update={"style": style})
         runs = {
@@ -155,7 +155,7 @@ def main() -> None:
     model = ClaudeModel() if args.model == "claude" else MockModel()
     report = run_comparison(profiles, catalog, model, settings)
     report["catalog"] = str(args.catalog) if args.catalog else "synthetic demo fixture"
-    report["model"] = model.model if args.model == "claude" else "scripted mock"
+    report["model"] = MODEL if args.model == "claude" else "scripted mock"
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Compared {len(profiles)} profiles and wrote {args.output}")

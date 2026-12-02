@@ -46,7 +46,7 @@ def run_baseline(
             session, "baseline_select",
             "Interpret the confirmed style. Choose one recommendation that fits it and fills the "
             "shopping request, or return null when none is suitable. Return a candidate ID.",
-            style, shopping_context(style, constraints, cart), candidates,
+            shopping_context(style, constraints, cart), candidates,
         )
         if choice.product_id is None:
             break

@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from config import Settings
 from demo import mock_catalog
 from llm import ModelResponse, ModelSession
-from schemas import CartItem, CriticDecision, UserInput
+from schemas import CartItem, CriticDecision, StyleReference, UserInput
 from state import constraints_from, style_from
 from tools.constraints import append_fifo, can_appeal, cart_total, cutoff_reason, fulfilled_quantity
 from tools.constraints import missing_categories, proposal_allowed, remaining_budget, size_available
@@ -16,11 +16,10 @@ from tools.product_search import CatalogProductSearch, ProductQuery
 def test_intake_and_shared_state():
     values = {"inspiration_images": ["upload"], "categories": {" Top ": 2}, "budget": "50.35", "size": " m "}
     user = UserInput.model_validate(values)
-    state = {**user.model_dump(), "positive_images": ["upload"], "negative_images": ["removed"],
+    state = {**user.model_dump(), "liked": [StyleReference(image_url="upload", description="Knit")], "disliked": [],
              "taste_profile": "Clean lines"}
     assert constraints_from(state).model_dump() == {"categories": {"top": 2}, "budget": Decimal("50.35"), "size": "M"}
-    assert style_from(state).negative_images == ["removed"]
-    assert style_from(state).positive_images == ["upload"]
+    assert style_from(state).liked == state["liked"]
 
 
 @pytest.mark.parametrize("overrides", [

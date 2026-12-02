@@ -6,15 +6,11 @@ from typing import Any
 
 import anthropic
 
-from llm import ImageInput, ModelResponse
+from llm import ImageInput, ModelError, ModelResponse
 
 
 # The only model this repository uses. Changing it is a team decision (see plan.md).
 MODEL = "claude-haiku-5-5"
-
-
-class ModelError(RuntimeError):
-    """Claude returned no usable structured response."""
 
 
 def _image(url: str) -> dict[str, Any]:
@@ -36,16 +32,19 @@ class ClaudeModel:
         for image in images:
             content += [{"type": "text", "text": f"Image ({image.role}):"}, _image(image.url)]
         content.append({"type": "text", "text": json.dumps(context, default=str)})
-        response = self.client.messages.create(
-            model=MODEL,
-            max_tokens=16000,
-            system=instructions,
-            messages=[{"role": "user", "content": content}],
-            output_config={
-                "effort": self.effort,
-                "format": {"type": "json_schema", "schema": anthropic.transform_schema(response_schema)},
-            },
-        )
+        try:
+            response = self.client.messages.create(
+                model=MODEL,
+                max_tokens=16000,
+                system=instructions,
+                messages=[{"role": "user", "content": content}],
+                output_config={
+                    "effort": self.effort,
+                    "format": {"type": "json_schema", "schema": anthropic.transform_schema(response_schema)},
+                },
+            )
+        except anthropic.BadRequestError as exc:  # includes images the API cannot read
+            raise ModelError(f"{task} was rejected: {exc}") from exc
         if response.stop_reason != "end_turn":
             raise ModelError(f"{task} stopped early: {response.stop_reason}.")
         text = "".join(block.text for block in response.content if block.type == "text")

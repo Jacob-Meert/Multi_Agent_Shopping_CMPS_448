@@ -1,7 +1,8 @@
 from typing import Any
 
-from llm import ImageInput, ModelSession, style_images
-from schemas import CartItem, CuratorTurn, ImageFeedback, InspirationImage, Name, Record, StyleProfile, UserInput
+from llm import ModelSession, reference_text, style_text
+from schemas import CartItem, CuratorTurn, ImageFeedback, InspirationImage, Name, Record, StyleProfile, StyleReference
+from schemas import UserInput
 from tools.image_search import ImageSearchTool
 
 
@@ -16,34 +17,32 @@ def rewrite_profile(
     ratings: list[ImageFeedback] | None = None,
     removed: list[CartItem] | None = None,
     note: str | None = None,
+    uploads: list[StyleReference] | None = None,
 ) -> str:
     ratings = ratings or []
     removed = removed or []
-    references = style_images(style) if style else [
-        ImageInput(url, "user inspiration") for url in intake.inspiration_images
-    ]
-    references.extend(
-        ImageInput(rating.image_url, "approved by user" if rating.approved else "denied by user")
-        for rating in ratings
-    )
+    references = style.liked + style.disliked if style else []
+    described = {item.image_url: item.description for item in references}
     return model.ask(
         "curator_profile",
-        "Write a concise taste profile from the user's inspiration and explicit feedback. "
+        "Write a concise taste profile from the user's inspiration and explicit feedback. Images are given as text descriptions. "
         "Retain preferences still supported by the evidence. Treat denied images and removed "
         "cart items as negative examples. Avoid inferring a universal dislike from one example.",
         {
             "inspiration_text": intake.inspiration_text,
             "constraints": intake.constraints().model_dump(mode="json"),
             "previous_profile": style.taste_profile if style else None,
+            **(style_text(style) if style else {"liked_styles": reference_text(uploads or [])}),
             "image_feedback": [
-                {"approved": rating.approved, "reason": rating.reason} for rating in ratings
+                {"approved": rating.approved, "reason": rating.reason,
+                 "description": described.get(rating.image_url)} for rating in ratings
             ],
             "user_note": note,
             "removed_products": [
                 item.product.model_dump(mode="json", exclude={"image_urls"}) for item in removed
             ],
         },
-        references,
+        [],
         TasteDescription,
     ).taste_profile
 
@@ -51,24 +50,24 @@ def rewrite_profile(
 def search_images(
     tool: ImageSearchTool, query: str, style: StyleProfile, reviewed: set[str]
 ) -> list[InspirationImage]:
-    seen = reviewed | set(style.positive_images) | set(style.negative_images)
+    liked = [item.image_url for item in style.liked]
+    seen = reviewed | set(liked) | {item.image_url for item in style.disliked}
     images = []
-    for image in tool.search(query, style.positive_images, seen.copy()):
+    for image in tool.search(query, liked, seen.copy()):
         if image.image_url not in seen:
             images.append(image)
             seen.add(image.image_url)
     return images
 
 
-def take_turn(model: ModelSession, style: StyleProfile, context: dict[str, Any],
-              suggested: list[InspirationImage]) -> CuratorTurn:
+def take_turn(model: ModelSession, style: StyleProfile, context: dict[str, Any]) -> CuratorTurn:
     """Choose one action. The graph runs it and calls again until the Curator replies."""
     return model.ask(
         "curator_turn",
         "You are the user's style curator and their only point of contact. Read the conversation "
         "and choose one action. Tool messages report the results of your earlier actions.\n"
         "reply: end your turn and wait for the user.\n"
-        "search_inspiration: find style images for the user to rate.\n"
+        "search_inspiration: view new style images once and show the matches for the user to rate.\n"
         "rate_images: record approvals or denials the user gave in chat.\n"
         "update_profile: record a preference the user stated in chat.\n"
         "remove_items: remove cart products the user rejected.\n"
@@ -80,6 +79,6 @@ def take_turn(model: ModelSession, style: StyleProfile, context: dict[str, Any],
         "Put what the user should read in message. After shopping, present the new cart. If shopping "
         "hit a time, token, or proposal limit, ask whether to continue.",
         context,
-        style_images(style) + [ImageInput(image.image_url, "suggested to user") for image in suggested],
+        [],
         CuratorTurn,
     )

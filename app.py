@@ -73,7 +73,8 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
                 for _, updates in graph.stream(data, config, stream_mode="updates", subgraphs=True):
                     for node in updates:
                         message = {
-                            "search_inspiration": "Looking for style references…",
+                            "view_photos": "Curator is viewing your photos…",
+                            "search_inspiration": "Curator is viewing style references…",
                             "shopper_propose": "Shopper is exploring the catalog…",
                             "critic_judge": "Critic is reviewing proposals…",
                             "critic_appeal": "Critic is reviewing an appeal…",

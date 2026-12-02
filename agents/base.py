@@ -7,18 +7,17 @@ from agents import critic, curator, shopper
 from agents.shopper import ShopperTurn
 from llm import ModelSession
 from schemas import Appeal, CartItem, CriticDecision, CuratorTurn, ImageFeedback, InspirationImage
-from schemas import Proposal, ShoppingConstraints, StyleProfile, UserInput
+from schemas import Proposal, ShoppingConstraints, StyleProfile, StyleReference, UserInput
 from tools.image_search import ImageSearchTool
 from tools.product_search import ProductSearchTool
 
 
 class CuratorAgent(Protocol):
-    def take_turn(self, model: ModelSession, style: StyleProfile, context: dict[str, Any],
-                  suggested: list[InspirationImage]) -> CuratorTurn: ...
+    def take_turn(self, model: ModelSession, style: StyleProfile, context: dict[str, Any]) -> CuratorTurn: ...
 
     def rewrite_profile(self, model: ModelSession, intake: UserInput, style: StyleProfile | None = None,
                         ratings: list[ImageFeedback] | None = None, removed: list[CartItem] | None = None,
-                        note: str | None = None) -> str: ...
+                        note: str | None = None, uploads: list[StyleReference] | None = None) -> str: ...
 
     def search_images(self, tool: ImageSearchTool, query: str, style: StyleProfile,
                       reviewed: set[str]) -> list[InspirationImage]: ...

@@ -12,6 +12,7 @@ from schemas import CartItem, Interaction
 from state import FashionState, constraints_from, record_proposal, style_from
 from tools.constraints import can_appeal, cutoff_reason, missing_categories, proposal_allowed
 from tools.product_search import ProductSearchTool
+from vision import view_product
 
 
 def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, critic: CriticAgent,
@@ -36,7 +37,8 @@ def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, criti
             product = turn.proposal.product
             if not proposal_allowed(product.id, state["cart"], excluded):
                 raise ValueError("The Shopper returned a duplicate or excluded product.")
-            update["current_proposal"] = turn.proposal
+            update["current_proposal"] = turn.proposal.model_copy(
+                update={"appearance": view_product(session, product)})
             update["interactions"] = state["interactions"] + [record_proposal(product)]
         return update
 
@@ -58,7 +60,8 @@ def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, criti
             ],
         }
         if decision.approved:
-            update["cart"] = state["cart"] + [CartItem(product=product, size=state["size"])]
+            update["cart"] = state["cart"] + [CartItem(product=product, size=state["size"],
+                                                       appearance=proposal.appearance)]
             if final:
                 update["last_rejection_reason"] = None
         else:

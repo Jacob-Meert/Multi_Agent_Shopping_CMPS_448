@@ -1,4 +1,4 @@
-from llm import ImageInput, ModelSession, style_images
+from llm import ModelSession, style_text
 from schemas import Appeal, CartItem, CriticDecision, Name, Proposal, Record, ShoppingConstraints, StyleProfile
 from tools.constraints import candidate_issue, cart_total, remaining_budget
 
@@ -22,19 +22,21 @@ def judge(
         return CriticDecision(approved=False, reason=issue)
     return model.ask(
         "critic_appeal" if appeal else "critic_judge",
-        "Judge strictly. Approve only a strong match supported by the taste profile and positive "
-        "references. Reject weaker matches and conflicts with negative references. Give a short "
+        "Judge strictly. Approve only a strong match supported by the taste profile and liked "
+        "references. Reject weaker matches and conflicts with disliked styles. Clothing is given as text; "
+        "appearance describes the product photo and may be empty. Give a short "
         "specific reason. On appeal, address the argument and render a final decision.",
         {
-            "taste_profile": style.taste_profile,
+            **style_text(style),
             "constraints": constraints.model_dump(mode="json"),
             "remaining_budget": str(remaining_budget(constraints.budget, cart)),
             "product": product.model_dump(mode="json", exclude={"image_urls"}),
+            "appearance": proposal.appearance,
             "proposal_rationale": proposal.rationale,
             "previous_rejection_reason": previous_rejection_reason,
             "appeal": appeal.argument if appeal else None,
         },
-        style_images(style) + [ImageInput(url, "proposed product") for url in product.image_urls],
+        [],
         CriticDecision,
     )
 
@@ -47,13 +49,13 @@ def trim(
         "Return IDs of items to remove to bring the verified cart within budget. "
         "Keep strong style matches and preserve as much requested category coverage as possible.",
         {
-            "taste_profile": style.taste_profile,
+            **style_text(style),
             "constraints": constraints.model_dump(mode="json"),
             "cart_total": str(cart_total(cart)),
-            "products": [item.product.model_dump(mode="json", exclude={"image_urls"}) for item in cart],
+            "products": [{**item.product.model_dump(mode="json", exclude={"image_urls"}),
+                          "appearance": item.appearance} for item in cart],
         },
-        style_images(style) + [ImageInput(url, f"cart product {item.product.id}")
-                               for item in cart for url in item.product.image_urls[:1]],
+        [],
         BudgetTrim,
     )
     removal_ids = set(proposed.remove_ids)

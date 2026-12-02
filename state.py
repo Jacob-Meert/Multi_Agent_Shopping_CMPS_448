@@ -3,7 +3,7 @@ from typing import TypedDict
 
 from llm import ModelUsage
 from schemas import Appeal, CartItem, CheckoutResult, CriticDecision, CuratorAction, ImageFeedback
-from schemas import InspirationImage, Interaction, Message, Product, Proposal, ShoppingConstraints, StyleProfile
+from schemas import InspirationImage, Interaction, Message, Product, Proposal, ShoppingConstraints, StyleProfile, StyleReference
 
 
 class FashionState(TypedDict, total=False):
@@ -21,8 +21,8 @@ class FashionState(TypedDict, total=False):
     curator_steps: int  # actions since the user last spoke
 
     # Style Curator
-    positive_images: list[str]
-    negative_images: list[str]
+    liked: list[StyleReference]
+    disliked: list[StyleReference]
     taste_profile: str
     suggested_images: list[InspirationImage]
     reviewed_image_urls: set[str]
@@ -63,8 +63,8 @@ def constraints_from(state: FashionState) -> ShoppingConstraints:
 def style_from(state: FashionState) -> StyleProfile:
     return StyleProfile(
         taste_profile=state["taste_profile"],
-        positive_images=state["positive_images"],
-        negative_images=state["negative_images"],
+        liked=state["liked"],
+        disliked=state["disliked"],
     )
 
 

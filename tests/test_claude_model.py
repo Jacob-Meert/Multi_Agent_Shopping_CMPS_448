@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from claude_model import ClaudeModel, ModelError
-from llm import ImageInput
+from claude_model import ClaudeModel
+from llm import ImageInput, ModelError
 from schemas import CuratorTurn
 
 

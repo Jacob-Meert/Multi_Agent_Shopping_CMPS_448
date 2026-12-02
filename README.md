@@ -2,6 +2,8 @@
 
 This CMPSC 448 project turns style inspiration and shopping constraints into a unified clothing cart. [plan.md](plan.md) is the shared design specification. The local demo uses a scripted model, 189 synthetic clothing listings, 36 inspiration references, and simulated retailer checkout.
 
+> **Token-saving rule:** agents view each clothing image at most once per session and then work from its text description. Do not send images from anywhere but `vision.py` (the independent evaluator is the one exception). See "Design decision: view each image once" in [plan.md](plan.md).
+
 ## Run locally
 
 Use Python 3.11 or later. From the repository root in PowerShell, run
@@ -27,6 +29,7 @@ The demo keeps session state in memory. Photos can be PNG, JPEG, WebP, or GIF, u
 | `config.py`, `llm.py` | Environment settings, shared multimodal protocol, structured responses, and usage accounting |
 | `graph.py` | Curator conversation loop, tool nodes, user interrupt, and in-memory checkpoints |
 | `shopping.py` | Shopper/Critic subgraph, usable on its own |
+| `vision.py` | Views each clothing image once and turns it into text; the only shopping-agent code that sends images |
 | `claude_model.py` | Claude API adapter, fixed to Claude Haiku 5.5 |
 | `nodes.py` | Model session and usage accounting for graph nodes |
 | `agents/` | Agent prompts and behavior. `base.py` defines the swappable agent contracts |
@@ -47,7 +50,7 @@ For a comparison, try **Techwear waterproof black nylon technical vest utility j
 
 | Agent | Entry points | Behavior |
 | --- | --- | --- |
-| Style Curator | `take_turn`, `rewrite_profile`, `search_images` | Chooses one action per step in the conversation, including shopping and purchasing (`tools/purchase.py`). Uses inspiration, approvals, denials, and cart removals to update the style. The graph stores up to 20 positive references and 10 negative references, evicting the oldest first. |
+| Style Curator | `take_turn`, `rewrite_profile`, `search_images` | Chooses one action per step in the conversation, including shopping and purchasing (`tools/purchase.py`). Uses inspiration, approvals, denials, and cart removals to update the style. The graph stores up to 20 liked and 10 disliked style descriptions (text, not images), evicting the oldest first. |
 | Shopper | `propose`, `consider_appeal` | Searches the missing categories and chooses one plausible candidate. It receives the Critic's rejection reason and may appeal once per product. |
 | Critic | `judge`, `trim` | Uses the same style references as the Shopper and a stricter prompt. It makes the final appeal decision and chooses items to trim when verification brings the cart over budget. |
 

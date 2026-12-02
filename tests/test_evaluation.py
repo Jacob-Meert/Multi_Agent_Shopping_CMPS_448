@@ -6,7 +6,7 @@ from config import Settings
 from demo import MockModel, mock_catalog
 from evaluation.evaluate import run_comparison
 from evaluation.evaluator import EvaluationProfile, Rating, objective, quality
-from schemas import CartItem, StyleProfile, UserInput
+from schemas import CartItem, StyleProfile, StyleReference, UserInput
 
 
 def test_quality_metrics_and_empty_recommendations():
@@ -44,7 +44,8 @@ def test_comparison_uses_confirmed_style_blind_evaluator_and_separate_metrics(sc
         id="workwear",
         user=UserInput(inspiration_text="Original inspiration", categories={"top": 1, "jacket": 1},
                        budget="120", size="M"),
-        style=StyleProfile(taste_profile="Neutral workwear", positive_images=["evicted"] + ["reference"] * 20),
+        style=StyleProfile(taste_profile="Neutral workwear", liked=[
+            StyleReference(image_url="", description=text) for text in ["evicted"] + ["reference"] * 20]),
         preferred=["minimalist", "utility"],
         disliked=["loud logo"],
     )
@@ -61,7 +62,7 @@ def test_comparison_uses_confirmed_style_blind_evaluator_and_separate_metrics(sc
     assert case["multi_agent"]["metrics"]["after_verification_product_validity"] == 100
     candidate_calls = [call for call in model.calls if call["task"] in {"baseline_select", "shopper_propose"}]
     assert all(call["context"]["taste_profile"] == "Neutral workwear" and
-               [image.url for image in call["images"] if image.role == "positive reference"] == ["reference"] * 20
+               not call["images"] and call["context"]["liked_styles"] == [{"description": "reference"}] * 20
                for call in candidate_calls)
     evaluations = [call for call in model.calls if call["task"] == "evaluate_recommendation"]
     assert len(evaluations) == 3

@@ -64,15 +64,25 @@ class Product(Record):
     retailer: Name
 
 
+class StyleReference(Record):
+    """A clothing image as text. The URL is only for display; agents read the description."""
+
+    image_url: str
+    description: Name
+    reason: str = ""  # the user's own words
+
+
 class StyleProfile(Record):
     taste_profile: Name
-    positive_images: list[Name] = Field(default_factory=list)
-    negative_images: list[Name] = Field(default_factory=list)
+    liked: list[StyleReference] = Field(default_factory=list)
+    disliked: list[StyleReference] = Field(default_factory=list)
 
 
 class InspirationImage(Record):
     image_url: Name
     source_url: Name
+    caption: str = ""
+    summary: str = ""  # written by the Curator when it views the image
     description: str = ""
 
 
@@ -85,6 +95,7 @@ class ImageFeedback(Record):
 class Proposal(Record):
     product: Product
     rationale: Name
+    appearance: str = ""  # from the single view of the product photo
 
 
 class CriticDecision(Record):
@@ -100,6 +111,7 @@ class Appeal(Record):
 class CartItem(Record):
     product: Product
     size: LetterSize
+    appearance: str = ""
 
 
 class Message(Record):

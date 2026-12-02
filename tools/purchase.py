@@ -27,7 +27,7 @@ def verify(
             continue
         if counts[product.category] >= constraints.categories.get(product.category, 0):
             continue
-        verified.append(CartItem(product=product, size=constraints.size))
+        verified.append(CartItem(product=product, size=constraints.size, appearance=item.appearance))
         counts[product.category] += 1
         seen.add(product.id)
     return verified

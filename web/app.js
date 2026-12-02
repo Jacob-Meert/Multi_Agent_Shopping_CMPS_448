@@ -54,6 +54,27 @@ function card(title, description, url) {
   return { container, body };
 }
 
+function productPhotos(product) {
+  const gallery = element("div", "", { class: "gallery" });
+  const missing = element("p", "Photo unavailable", { class: "no-photo" });
+  const photos = product.image_urls.map((url, index) =>
+    image(url, product.name + " photo " + (index + 1), "media product")).filter(Boolean);
+  for (const photo of photos) {
+    photo.addEventListener("error", () => {
+      photo.remove();
+      if (!gallery.children.length) gallery.append(missing);
+    });
+    gallery.append(photo);
+  }
+  if (!photos.length) gallery.append(missing);
+  if (photos.length > 1) {
+    gallery.setAttribute("tabindex", "0");
+    gallery.setAttribute("role", "group");
+    gallery.setAttribute("aria-label", product.name + " photos, scroll for more");
+  }
+  return gallery;
+}
+
 function formControls(form, children) {
   const actions = element("div", "", { class: "actions" });
   actions.append(...children);
@@ -145,7 +166,11 @@ function cartGrid(cart, options = false) {
   const choices = [];
   for (const { product, size } of cart) {
     const details = product.retailer + " · " + size + " · " + currency.format(product.price);
-    const { container, body } = card(product.name, details, product.image_urls[0]);
+    const { container, body } = card(product.name, details);
+    container.prepend(productPhotos(product));
+    if (product.description) body.append(element("p", product.description, { class: "note" }));
+    if (/^https?:\/\//i.test(product.product_url)) body.append(element("a", "View at " + product.retailer,
+      { href: product.product_url, target: "_blank", rel: "noopener" }));
     if (options) {
       const input = select([["keep", "Keep"], ["remove", "Remove"]], "keep");
       body.append(labelled("Cart selection", input));
@@ -180,7 +205,7 @@ function renderPrompt(prompt) {
   if (prompt.images.length) {
     const grid = element("div", "", { class: "grid" });
     prompt.images.forEach((suggestion, index) => {
-      const { container, body } = card(suggestion.description || "Reference image " + (index + 1), "", suggestion.image_url);
+      const { container, body } = card(suggestion.summary || "Reference image " + (index + 1), "", suggestion.image_url);
       const assessment = select([["", "Not rated"], ["yes", "Approve"], ["no", "Deny"]], "");
       assessment.required = false;
       const reason = element("input", "", { type: "text" });

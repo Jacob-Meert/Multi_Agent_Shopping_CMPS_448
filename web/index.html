@@ -71,6 +71,9 @@
     .card-body { display: grid; gap: .65rem; padding: .85rem; }
     .card-body p, .card-body h2 { margin: 0; }
     .media { display: block; width: 100%; height: 10rem; object-fit: cover; background: #e8ebdf; }
+    .gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
+    .media.product { flex: 0 0 100%; height: 16rem; object-fit: contain; scroll-snap-align: start; }
+    .no-photo { flex: 1; margin: 0; padding: 3rem 1rem; text-align: center; background: #e8ebdf; color: var(--muted); }
     .references { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
     .references img { width: 3.4rem; height: 3.4rem; object-fit: cover; border: 1px solid var(--border); border-radius: .3rem; }
     .chat { display: grid; gap: .5rem; margin-bottom: 1.25rem; }

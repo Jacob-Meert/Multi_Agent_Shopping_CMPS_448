@@ -6,8 +6,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 
-POSITIVE_IMAGE_LIMIT = 20
-NEGATIVE_IMAGE_LIMIT = 10
+LIKED_LIMIT = 20
+DISLIKED_LIMIT = 10
+INSPIRATION_VIEW_LIMIT = 6  # images viewed per search
 
 
 @dataclass(frozen=True)

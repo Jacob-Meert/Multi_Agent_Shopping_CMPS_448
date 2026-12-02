@@ -4,10 +4,14 @@ from typing import Any, Mapping, Protocol, TypeVar
 from pydantic import Field
 
 from config import Settings
-from schemas import Record, StyleProfile
+from schemas import Record, StyleProfile, StyleReference
 
 
 Response = TypeVar("Response", bound=Record)
+
+
+class ModelError(RuntimeError):
+    """The model returned no usable structured response."""
 
 
 class ModelUsage(Record):
@@ -40,11 +44,14 @@ class ImageInput:
     role: str
 
 
-def style_images(style: StyleProfile) -> list[ImageInput]:
-    return [
-        *(ImageInput(url, "positive reference") for url in style.positive_images),
-        *(ImageInput(url, "negative reference") for url in style.negative_images),
-    ]
+def reference_text(references: list[StyleReference]) -> list[dict[str, str]]:
+    return [{"description": item.description, **({"user_reason": item.reason} if item.reason else {})}
+            for item in references]
+
+
+def style_text(style: StyleProfile) -> dict[str, Any]:
+    return {"taste_profile": style.taste_profile, "liked_styles": reference_text(style.liked),
+            "disliked_styles": reference_text(style.disliked)}
 
 
 @dataclass(frozen=True)
