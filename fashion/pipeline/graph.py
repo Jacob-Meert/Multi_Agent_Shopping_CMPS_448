@@ -38,7 +38,7 @@ def initial_state(user: UserInput, style: StyleProfile | None = None) -> Fashion
     """Session defaults. A confirmed style skips the first profile rewrite."""
     return {
         **user.model_dump(),
-        "messages": [], "action": None, "curator_steps": 0,
+        "messages": [], "action": None, "curator_steps": 0, "shop_requested": False,
         "liked": append_fifo([], style.liked if style else [], LIKED_LIMIT),
         "disliked": append_fifo([], style.disliked if style else [], DISLIKED_LIMIT),
         "taste_profile": style.taste_profile if style else "",
@@ -48,7 +48,7 @@ def initial_state(user: UserInput, style: StyleProfile | None = None) -> Fashion
         "unavailable_item_ids": set(), "appealed_item_ids": set(),
         "current_proposal": None, "current_decision": None, "current_appeal": None,
         "last_rejection_reason": None, "stop_reason": None, "proposed_count": 0, "interactions": [],
-        "window_started_at": 0.0, "window_start_tokens": 0, "tokens_used": 0, "usage": ModelUsage(),
+        "window_started_at": 0.0, "tokens_used": 0, "usage": ModelUsage(),
         "shopping_seconds": 0.0, "checkout_session_id": uuid4().hex, "checkout_result": None,
     }
 
@@ -175,6 +175,14 @@ def build_graph(
         if steps > settings.max_curator_steps:
             return {"action": Reply(type="reply"),
                     "messages": _say(state, "curator", "I got stuck on that. How would you like to continue?")}
+        if state["shop_requested"]:
+            # The "Go shopping" button is a direct command, so the model is not asked to interpret it.
+            action = Shop(type="shop")
+            issue = _action_issue(state, action)
+            if issue:
+                return {"shop_requested": False, "action": None, "curator_steps": steps,
+                        "messages": _say(state, "tool", f"shop failed: {issue}")}
+            return {"shop_requested": False, "action": action, "curator_steps": steps}
         context = {
             "messages": [message.model_dump() for message in state["messages"][-40:]],
             "taste_profile": state["taste_profile"],
@@ -217,6 +225,9 @@ def build_graph(
             names = [item.product.name for item in state["cart"] if item.product.id in user.removed_ids]
             update.update(_record_removals({**state, **update}, user.removed_ids))
             notes.append(f"[Removed {', '.join(names)}]")
+        if user.shop:
+            update["shop_requested"] = True
+            notes.append("[Pressed Go shopping]")
         return {**update, "curator_steps": 0, "messages": _say(state, "user", " ".join(notes))}
 
     def search_inspiration(state: FashionState, session: ModelSession) -> FashionState:

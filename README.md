@@ -20,7 +20,7 @@ Multi_Agent_Shopping_CMPS_448/
 │   │   ├── schemas.py         # validated records (Product, CartItem, UserInput, ...)
 │   │   ├── state.py           # typed LangGraph state
 │   │   ├── config.py          # settings read from .env
-│   │   └── rules.py           # deterministic budget, size, category, cutoff, and FIFO checks
+│   │   └── rules.py           # deterministic budget, size, category, and FIFO checks
 │   ├── models/                # the LLM layer
 │   │   ├── base.py            # shared multimodal protocol, structured responses, usage accounting
 │   │   ├── claude.py          # Claude API adapter, fixed to Claude Haiku 5.5
@@ -97,9 +97,9 @@ Copy-Item .env.example .env
 
 In Git Bash on Windows, activate with `source .venv/Scripts/activate` and run `python -m fashion.api.server`.
 
-The `.env` file is optional for the demo. With `ANTHROPIC_API_KEY` set, the server uses Claude Haiku 5.5 (paid calls); `--mock` forces the scripted model. Evaluation uses the mock unless run with `--model claude`. Open [the local demo](http://127.0.0.1:8000) and select **Use sample style**, or enter a description and upload photos. The fixture supports the categories `top`, `jacket`, `pants`, and `dress`. Chat with the Curator, rate the suggested images, then choose **Go shopping** and **Purchase** (or type the request) to see the simulated retailer links. The scripted Curator matches keywords, for example "shop for 2 pants". A different port can be set with `python -m fashion.api.server --port 8001`.
+The `.env` file is optional for the demo. With `ANTHROPIC_API_KEY` set, the server uses Claude Haiku 5.5 (paid calls); `--mock` forces the scripted model. Evaluation uses the mock unless run with `--model claude`. Open [the local demo](http://127.0.0.1:8000) and select **Use sample style**, or enter a description and upload photos. The fixture supports the categories `top`, `jacket`, `pants`, and `dress`. Chat with the Curator, rate the suggested images, then choose **Go shopping** and **Purchase** (or type the request) to see the simulated retailer links. **Go shopping** starts the shop action directly (`UserMessage.shop`), without a Curator model call; the other shortcut buttons send chat text. The scripted Curator matches keywords, for example "shop for 2 pants". A different port can be set with `python -m fashion.api.server --port 8001`.
 
-The demo keeps session state in memory. Photos can be PNG, JPEG, WebP, or GIF, up to 7 MB combined. The shopping time and token limits are unset by default. Set `SHOPPING_TIME_SECONDS` or `SHOPPING_TOKEN_LIMIT` in `.env` to exercise those paths. Token cutoffs require token counts from the model adapter. The scripted model reports zero tokens. `SHOPPING_MAX_PROPOSALS` defaults to 20 search turns per window, after which the Curator asks whether to continue. `CURATOR_MAX_STEPS` caps Curator actions per user message at 8 by default. Continuing renews the window while keeping the cart and rejection history. The graph checks resource limits between complete proposal turns. Live adapters should set timeouts on individual requests.
+The demo keeps session state in memory. Photos can be PNG, JPEG, WebP, or GIF, up to 7 MB combined. Shopping has no time, token, or proposal cutoffs: a trip runs until every category is filled, the budget is used up, or no matching products remain. `CURATOR_MAX_STEPS` caps Curator actions per user message at 8 by default. Live adapters should set timeouts on individual requests.
 
 ## Frontend
 
@@ -116,7 +116,7 @@ The frontend is the plain HTML and JavaScript UI in [`frontend/`](frontend/). It
 | --- | --- | --- |
 | `GET` | `/` , `/app.js` | Serve `frontend/index.html` and `frontend/app.js` |
 | `POST` | `/api/start` | Start a session from the intake form (`UserInput`) |
-| `POST` | `/api/resume` | Answer the current prompt: `{ session_id, interrupt_id, answer }` |
+| `POST` | `/api/resume` | Answer the current prompt: `{ session_id, interrupt_id, answer }`. `answer` is a `UserMessage`: `text`, optional `ratings`, `removed_ids`, and `shop: true` from the Go shopping button |
 | `GET` | `/demo-checkout` | Placeholder page behind simulated checkout links |
 
 Both `POST` endpoints stream newline-delimited JSON (`application/x-ndjson`): `progress` events while agents work, then the next `chat` interrupt payload for the screen to render. Each answer is a `UserMessage`.
@@ -156,7 +156,7 @@ python -m evaluation.evaluate
 python -m pytest -q
 ```
 
-The evaluation runs ten handcrafted profiles through the single-agent baseline and multi-agent workflow with identical confirmed style and constraints. The independent evaluator gets products and reference criteria with system names and Critic decisions omitted. Recommendation quality is scored before review, and constraint metrics are recorded both before review and after verification. The JSON report includes per-profile ratings, interaction traces, model calls, tokens, estimated cost, timing, and aggregated metrics. The Critic effectiveness score is the difference in independently rated suitability between final approvals and final rejections, in percentage points. Empty recommendation sets and unavailable metrics appear as JSON `null`. Evaluator usage is recorded separately from the recommendation runs.
+The evaluation runs ten handcrafted profiles through the single-agent baseline and multi-agent workflow with the same handwritten style and constraints. The independent evaluator gets products and reference criteria with system names and Critic decisions omitted. Recommendation quality is scored before review, and constraint metrics are recorded both before review and after verification. The JSON report includes per-profile ratings, interaction traces, model calls, tokens, estimated cost, timing, and aggregated metrics. The Critic effectiveness score is the difference in independently rated suitability between final approvals and final rejections, in percentage points. Empty recommendation sets and unavailable metrics appear as JSON `null`. Evaluator usage is recorded separately from the recommendation runs.
 
 The default export is `evaluation/results/comparison.json`. Use `--output` for another path, `--profiles` to load a different profile file, and `--catalog` to load a fixed JSON array matching `Product` in `fashion/core/schemas.py`. To use an injected model and a live, read-only product source for a smoke run, call `evaluation.evaluate.run_comparison` in Python. Both systems have simulated verification and the multi-agent checkout is wired directly to simulated carts. Use a fixed catalog for the offline experiment. The fixture and scripted model are intended for smoke testing; the exported results from that setup cannot support a conclusion about recommendation quality.
 
@@ -164,7 +164,7 @@ The default export is `evaluation/results/comparison.json`. Use `--output` for a
 
 | Owner | Independently implementable work |
 | --- | --- |
-| Model and Critic | Choose the shared multimodal model, implement its adapter and usage reporting, tune strict review and rare appeals, and propose time/token cutoffs from measured runs. |
+| Model and Critic | Choose the shared multimodal model, implement its adapter and usage reporting, tune strict review and rare appeals. |
 | Style Curator and UI | Select Pinterest or another image source, build its adapter, and choose the web UI framework. Use the `chat` interrupt payload to connect the screen. |
 | Shopper | Select Shop MCP or another product source, implement search and details, and tune search queries and exploratory selection. |
 | Purchasing | Select and test a retailer cart integration, implement stock/category/cartability checks, and verify retailer checkout link retrieval. |

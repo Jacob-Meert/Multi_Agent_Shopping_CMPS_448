@@ -129,30 +129,6 @@ def test_invalid_user_input_can_be_corrected():
     assert chat.state["cart"]
 
 
-@pytest.mark.parametrize("settings, reason", [
-    (Settings(max_proposals_per_window=1), "proposal_limit"),
-    (Settings(shopping_token_limit=5), "token_cutoff"),
-    (Settings(shopping_time_seconds=1), "time_cutoff"),
-])
-def test_cutoffs_return_to_curator_and_can_be_extended(settings, reason, scripted_catalog, monkeypatch):
-    class Metered(MockModel):
-        def generate(self, **kwargs):
-            return replace(super().generate(**kwargs), input_tokens=3, output_tokens=2)
-
-    if reason == "time_cutoff":
-        clock = iter(range(1000))
-        monkeypatch.setattr("fashion.pipeline.shopping.monotonic", lambda: next(clock) * 0.6)
-    chat = Chat(scripted_catalog, model=Metered(), settings=settings)
-    chat.say("Go shopping")
-    assert chat.prompt["stop_reason"] == reason
-    assert "keep going" in chat.prompt["messages"][-1]["text"]
-    for _ in range(8):
-        if chat.prompt["stop_reason"] == "categories_filled":
-            break
-        chat.say("Keep going")
-    assert chat.cart_ids == ["mock-knit", "mock-jacket"]
-
-
 @pytest.mark.parametrize(("budget", "size", "category", "reason"), [
     ("10", "M", "jacket", "budget_full"), ("100", "XXS", "dress", "catalog_exhausted"),
 ])
@@ -221,10 +197,12 @@ def test_agents_are_swappable_and_only_critic_approval_fills_the_cart():
 
     eager = SimpleNamespace(propose=propose, consider_appeal=lambda *args: None)
     harsh = SimpleNamespace(judge=lambda *args: CriticDecision(approved=False, reason="No"), trim=critic.trim)
-    chat = Chat(agents=Agents(shopper=eager, critic=harsh), settings=Settings(max_proposals_per_window=5))
+    chat = Chat(agents=Agents(shopper=eager, critic=harsh))
     chat.say("Go shopping")
     assert chat.cart_ids == []
-    assert len(chat.events("rejected")) == 5
+    tops = sum(product.category == "top" for product in mock_catalog().products.values())
+    assert len(chat.events("rejected")) == tops
+    assert chat.prompt["stop_reason"] == "no_match"
     assert Agents().shopper is shopper
 
 
@@ -247,6 +225,30 @@ def test_curator_recovers_from_bad_actions_and_cannot_loop_forever():
     assert "stuck" in chat.prompt["messages"][-1]["text"]
     failures = [message.text for message in chat.state["messages"] if message.role == "tool"]
     assert "Invalid action" in failures[0] and "cart is empty" in failures[1]
+
+
+def test_go_shopping_button_shops_without_asking_the_curator_model(scripted_catalog):
+    base = Agents().curator
+
+    class NeverShops:
+        rewrite_profile = staticmethod(base.rewrite_profile)
+        search_images = staticmethod(base.search_images)
+        shop_turns = 0
+
+        def take_turn(self, model, style, context):
+            self.shop_turns += any(m["text"] == "[Pressed Go shopping]" for m in context["messages"][-1:])
+            return CuratorTurn.model_validate({"message": "Anything else?", "action": {"type": "reply"}})
+
+    curator = NeverShops()
+    chat = Chat(scripted_catalog, agents=Agents(curator=curator))
+    chat.say("Go shopping")
+    assert chat.cart_ids == []
+    chat.say(shop=True)
+    assert chat.cart_ids == ["mock-knit", "mock-jacket"]
+    assert curator.shop_turns == 0
+    chat.say(shop=True)
+    assert any(message.text.startswith("shop failed: Every requested item")
+               for message in chat.state["messages"] if message.role == "tool")
 
 
 def test_each_image_is_viewed_once_and_only_by_view_tasks(scripted_catalog):

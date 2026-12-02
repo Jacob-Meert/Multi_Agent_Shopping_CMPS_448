@@ -10,7 +10,7 @@ from fashion.models.base import ModelSession, MultimodalModel
 from fashion.pipeline.nodes import with_model
 from fashion.core.schemas import CartItem, Interaction
 from fashion.core.state import FashionState, constraints_from, record_proposal, style_from
-from fashion.core.rules import can_appeal, cutoff_reason, missing_categories, proposal_allowed
+from fashion.core.rules import can_appeal, missing_categories, proposal_allowed
 from fashion.providers.products import ProductSearchTool
 from fashion.models.vision import view_product
 
@@ -18,8 +18,7 @@ from fashion.models.vision import view_product
 def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, critic: CriticAgent,
                          products: ProductSearchTool, settings: Settings):
     def start_shopping(state: FashionState) -> FashionState:
-        return {"window_started_at": monotonic(), "window_start_tokens": state["tokens_used"],
-                "proposed_count": 0, "stop_reason": None, "unavailable_item_ids": set(),
+        return {"window_started_at": monotonic(), "proposed_count": 0, "stop_reason": None, "unavailable_item_ids": set(),
                 "checkout_result": None, "current_proposal": None, "current_decision": None,
                 "current_appeal": None}
 
@@ -102,8 +101,6 @@ def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, criti
         reason = state["stop_reason"]
         if not missing_categories(state["categories"], state["cart"]):
             reason = "categories_filled"
-        reason = reason or cutoff_reason(settings, elapsed, state["tokens_used"] - state["window_start_tokens"],
-                                         state["proposed_count"])
         if reason is None:
             return {}
         return {"stop_reason": reason, "shopping_seconds": state["shopping_seconds"] + elapsed}

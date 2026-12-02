@@ -7,7 +7,7 @@ from fashion.models.base import ModelSession, ModelUsage, MultimodalModel
 from fashion.core.schemas import CartItem, Interaction, StyleProfile, UserInput
 from fashion.pipeline import purchase
 from fashion.providers.carts import SimulatedCartTool
-from fashion.core.rules import candidate_issue, cart_total, cutoff_reason, missing_categories
+from fashion.core.rules import candidate_issue, cart_total, missing_categories
 from fashion.providers.products import ProductSearchTool
 
 
@@ -34,17 +34,13 @@ def run_baseline(
     excluded: set[str] = set()
     interactions: list[Interaction] = []
     constraints = user.constraints()
-    for turn in range(settings.max_proposals_per_window):
-        if not missing_categories(user.categories, cart):
-            break
-        if cutoff_reason(settings, monotonic() - started, session.usage.total_tokens, turn):
-            break
+    while missing_categories(user.categories, cart):
         candidates, _ = collect_candidates(products, style, constraints, cart, excluded)
         if not candidates:
             break
         choice = choose_product(
             session, "baseline_select",
-            "Interpret the confirmed style. Choose one recommendation that fits it and fills the "
+            "Interpret the style. Choose one recommendation that fits it and fills the "
             "shopping request, or return null when none is suitable. Return a candidate ID.",
             shopping_context(style, constraints, cart), candidates,
         )

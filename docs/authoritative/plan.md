@@ -63,7 +63,7 @@ All agents share one multimodal model. The table summarizes each agent; details 
 
 **Decision:** during shopping, the model views a clothing image **at most once per session**. That view produces a detailed text description, and every later step uses the text. **Do not add images to any other agent call without checking with the team.**
 
-**Why:** images are expensive input, and the earlier design resent them on every call. With up to 20 positive and 10 negative images, and up to 20 Shopper plus 20 Critic calls per shopping trip, style images alone could be sent 1,200 times (30 x 40), before appeals. Now they are sent zero times while shopping.
+**Why:** images are expensive input, and the earlier design resent them on every call. With up to 20 positive and 10 negative images, and a Shopper plus a Critic call for every proposal, style images would be resent dozens of times per shopping trip, before appeals. Now they are sent zero times while shopping.
 
 | Image | Viewed when | What agents use afterwards |
 |---|---|---|
@@ -90,7 +90,7 @@ Rules for anyone changing the code:
 - Searches Pinterest and views up to **6** new images per search, **once each**. Matches get a heavily detailed text description; the rest are discarded and not viewed again.
 - User-uploaded photos are also viewed and described once, at intake, and count as approved.
 - Shows the matching images to the user. The user **approves or denies each image**, with an optional reason.
-- Repeats for as long as the user wants. There is no minimum image count. The user **telling the Curator to shop** is the only handoff condition.
+- Repeats for as long as the user wants. There is no minimum image count. The user **telling the Curator to shop** is the only handoff condition. The **Go shopping** button is the direct version: it starts the shop action without a Curator model call, so the model cannot misread it.
 - Owns the **text taste profile** and rewrites it whenever new feedback arrives, including image ratings, removed cart items, and preferences stated in chat.
 
 **Outputs:**
@@ -161,8 +161,8 @@ flowchart TD
    - **Stops when any of these is true:**
      - every requested category is filled
      - the remaining budget cannot fit another item, or no matching products remain
-     - a time, token, or proposal cutoff is reached
-   - Control always returns to the Curator, which presents the cart. After a cutoff it asks whether to continue, and continuing is another shopping trip with the cart and rejections kept.
+   - There are no time, token, or proposal cutoffs. Every proposal is either added to the cart or excluded from later proposals, so a trip always ends.
+   - Control always returns to the Curator, which presents the cart. Shopping again keeps the cart and rejections.
 4. **Purchase.** Curator drops items with bad specs (silently), sends over-budget carts to the Critic for silent trimming, loads per-retailer carts, and returns checkout links or reports a failure. The conversation then continues, so the user can retry or keep shopping.
 5. **Finish.** The session ends when the user says they are done.
 
@@ -217,7 +217,6 @@ The Critic does not search. It only judges what the Shopper brings.
 | Tool | What it must do |
 |---|---|
 | `check_budget` | Compute the cart total and remaining budget. Plain code, not an LLM |
-| `cutoff_guard` | Track elapsed time and tokens for the Shopper/Critic loop and trigger the "extend?" prompt |
 
 ---
 
@@ -243,17 +242,18 @@ Agents are passed to `build_graph` as `Agents(curator, shopper, critic)`. The co
 | Disliked styles cap | 10 |
 | Eviction policy | Oldest first |
 | Appeals per item | 1 |
-| Loop time cutoff | **TBD** |
-| Loop token cutoff | **TBD** |
 
 ---
 
 ## 10. Run modes
 
-| Mode | Style source | Product source | Purchasing (Style Curator) |
-|---|---|---|---|
-| Demo (live) | Pinterest | Live product search | Real retailer carts, checkout links |
-| Evaluation (offline) | Fixed dataset | Fixed product catalog | Simulated, no real carts |
+| Mode | Taste profile | Inspiration images | Products | Purchasing (Style Curator) | Model |
+|---|---|---|---|---|---|
+| Mock demo (runs today) | Built by the user chatting with the Curator | Mock fixture (`data/mock/`) | Mock catalog (`data/mock/`) | Simulated, no real carts | Scripted mock, or Haiku 5.5 if `ANTHROPIC_API_KEY` is set |
+| Live demo (target) | Built by the user chatting with the Curator | Pinterest (**TBD**) | Shop MCP (**TBD**) | Real retailer carts and checkout links via Shop MCP | Haiku 5.5 |
+| Evaluation (offline) | Handwritten (`evaluation/profiles.json`), Curator skipped | Not used | Fixed catalog (**TBD**; mock catalog until chosen) | Simulated, no real carts | Scripted mock by default, Haiku 5.5 with `--model claude` |
+
+The three choices are independent: the model can be swapped in any mode, and only the evaluation uses handwritten profiles.
 
 The offline mode exists so evaluation runs are repeatable. Dataset and catalog choice: **TBD (owned by Jason)**.
 
@@ -262,7 +262,7 @@ The offline mode exists so evaluation runs are repeatable. Dataset and catalog c
 ## 11. Web UI screens
 
 1. **Intake form:** upload photos, text description, categories with counts, budget, size dropdown.
-2. **Chat:** one screen with the conversation, suggested images (approve / deny, optional reason), the cart (product photos, keep / remove), checkout links, and shortcut buttons for common requests. Shows progress while the Shopper and Critic work.
+2. **Chat:** one screen with the conversation, suggested images (approve / deny, optional reason), the cart (product photos, keep / remove), checkout links, and shortcut buttons for common requests. **Go shopping** starts shopping directly; the other shortcuts send a chat message to the Curator. Shows progress while the Shopper and Critic work.
 3. **Finished:** end of session.
 
 ---
@@ -363,7 +363,8 @@ Implement a Python evaluation script that:
 
 1. Loads the predefined user profiles and offline product catalog.
 2. Runs each test case through both systems.
-3. Uses identical confirmed style profiles and inspiration sets to isolate
+3. Gives both systems the same handwritten style profile from
+   `evaluation/profiles.json` (the Curator conversation is skipped) to isolate
    the effectiveness of the shopping architecture.
 4. Passes the generated recommendations to an independent evaluator agent,
    without revealing which system produced them.
@@ -412,18 +413,16 @@ token usage, and API costs.
 - Fashion preferences are inherently subjective.
 - A small offline dataset may limit generalizability.
 - Offline evaluation does not fully capture live shopping conditions.
-- Using confirmed style profiles isolates the shopping architecture but
-  does not independently evaluate the Style Curator's interactive performance.
+- Using handwritten style profiles isolates the shopping architecture but
+  does not evaluate how well the Style Curator builds a profile.
 
 ---
 
 ## 13. Open items
 
-- Allowed Claude models
 - Web UI library
 - Product search source (Shop MCP or something else)
 - Pinterest access method
-- Loop time and token cutoff values
 - Offline dataset and catalog (Jason)
 - Retry behavior: an unchanged cart reuses its idempotency key. Replacing an earlier retailer cart after the cart changes is still undecided
 - Changing size mid-session (currently fixed at intake)

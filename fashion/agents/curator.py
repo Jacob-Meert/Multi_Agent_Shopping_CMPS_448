@@ -76,8 +76,7 @@ def take_turn(model: ModelSession, style: StyleProfile, context: dict[str, Any])
         "purchase: verify the cart and prepare checkout links, including retries. Use only when the "
         "user asks. You never pay.\n"
         "finish: end the session when the user is done.\n"
-        "Put what the user should read in message. After shopping, present the new cart. If shopping "
-        "hit a time, token, or proposal limit, ask whether to continue.",
+        "Put what the user should read in message. After shopping, present the new cart.",
         context,
         [],
         CuratorTurn,

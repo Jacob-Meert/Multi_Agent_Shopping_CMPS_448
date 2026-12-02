@@ -3,7 +3,6 @@ from collections.abc import Iterable
 from decimal import Decimal
 from typing import TypeVar
 
-from fashion.core.config import Settings
 from fashion.core.schemas import CartItem, Product, ShoppingConstraints, normalize_size
 
 
@@ -51,14 +50,4 @@ def candidate_issue(product: Product, cart: list[CartItem], constraints: Shoppin
         return "The requested letter size is unavailable."
     if product.price > remaining_budget(constraints.budget, cart):
         return "The item costs more than the remaining budget."
-    return None
-
-
-def cutoff_reason(settings: Settings, elapsed: float, tokens: int, proposals: int) -> str | None:
-    if settings.shopping_time_seconds is not None and elapsed >= settings.shopping_time_seconds:
-        return "time_cutoff"
-    if settings.shopping_token_limit is not None and tokens >= settings.shopping_token_limit:
-        return "token_cutoff"
-    if proposals >= settings.max_proposals_per_window:
-        return "proposal_limit"
     return None

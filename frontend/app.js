@@ -234,7 +234,8 @@ function renderPrompt(prompt) {
   }
   const text = element("textarea", "", { rows: 2, placeholder: "Message your curator" });
   form.append(labelled("Message", text));
-  const send = (message) => resume({
+  const send = (message, extra = {}) => resume({
+    ...extra,
     text: message,
     ratings: ratings.filter(({ assessment }) => assessment.value).map(({ suggestion, assessment, reason }) => ({
       image_url: suggestion.image_url, approved: assessment.value === "yes", reason: reason.value.trim(),
@@ -243,7 +244,7 @@ function renderPrompt(prompt) {
   });
   formControls(form, [
     element("button", "Send", { type: "submit" }),
-    button("Go shopping", () => send("Go shopping"), true),
+    button("Go shopping", () => send("", { shop: true }), true),
     button("More references", () => send("Show me more references"), true),
     button("Purchase", () => send("Purchase my cart"), true),
     button("Finish", () => send("I'm done"), true),

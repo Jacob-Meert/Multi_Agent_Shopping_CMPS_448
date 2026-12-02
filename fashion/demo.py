@@ -89,9 +89,7 @@ class MockModel:
             text = last["text"]
             if text.startswith("shop:"):
                 names = ", ".join(product["name"] for product in context["cart"]) or "nothing yet"
-                more = (" The search hit its limit. Should I keep going?" if context["stop_reason"] in
-                        ("time_cutoff", "token_cutoff", "proposal_limit") else "")
-                return {"message": f"Your cart has {names}.{more}", "action": {"type": "reply"}}
+                return {"message": f"Your cart has {names}.", "action": {"type": "reply"}}
             if text.startswith("search_inspiration") and len(messages) == 2:
                 return {"action": {"type": "reply"}}
             return {"message": text.partition(": ")[2] or text, "action": {"type": "reply"}}

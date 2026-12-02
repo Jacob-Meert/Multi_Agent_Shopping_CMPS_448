@@ -19,6 +19,7 @@ class FashionState(TypedDict, total=False):
     messages: list[Message]
     action: CuratorAction | None  # the Curator's latest choice
     curator_steps: int  # actions since the user last spoke
+    shop_requested: bool  # the user pressed "Go shopping"; the next Curator step shops
 
     # Style Curator
     liked: list[StyleReference]
@@ -46,7 +47,6 @@ class FashionState(TypedDict, total=False):
 
     # Elapsed time and token usage
     window_started_at: float
-    window_start_tokens: int
     tokens_used: int
     usage: ModelUsage
     shopping_seconds: float

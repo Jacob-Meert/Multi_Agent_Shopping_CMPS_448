@@ -125,10 +125,12 @@ class UserMessage(Record):
     text: str = ""
     ratings: list[ImageFeedback] = Field(default_factory=list)
     removed_ids: list[Name] = Field(default_factory=list)
+    # Set by the UI's "Go shopping" button: run the shop action directly, without a Curator model call.
+    shop: bool = False
 
     @model_validator(mode="after")
     def require_content(self) -> "UserMessage":
-        if not (self.text.strip() or self.ratings or self.removed_ids):
+        if not (self.text.strip() or self.ratings or self.removed_ids or self.shop):
             raise ValueError("Send a message, an image rating, or a cart removal.")
         return self
 

@@ -35,7 +35,7 @@ class IndependentEvaluator:
         if key not in self.cache:
             self.cache[key] = self.session.ask(
                 "evaluate_recommendation",
-                "Assess this item independently against the confirmed style and reference criteria. "
+                "Assess this item independently against the style and reference criteria. "
                 "Rate style relevance from 1 (conflicting), 2 (weak), 3 (mixed), 4 (strong), "
                 "to 5 (exceptional). Mark suitable for a strong or exceptional match with no "
                 "explicit preference violation. State any violation and give a short justification.",

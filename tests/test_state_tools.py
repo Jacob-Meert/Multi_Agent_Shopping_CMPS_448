@@ -8,7 +8,7 @@ from fashion.demo import mock_catalog
 from fashion.models.base import ModelResponse, ModelSession
 from fashion.core.schemas import CartItem, CriticDecision, StyleReference, UserInput
 from fashion.core.state import constraints_from, style_from
-from fashion.core.rules import append_fifo, can_appeal, cart_total, cutoff_reason, fulfilled_quantity
+from fashion.core.rules import append_fifo, can_appeal, cart_total, fulfilled_quantity
 from fashion.core.rules import missing_categories, proposal_allowed, remaining_budget, size_available
 from fashion.providers.products import CatalogProductSearch, ProductQuery
 
@@ -73,13 +73,8 @@ def test_search_and_duplicate_catalog():
         CatalogProductSearch([results[0], results[0]])
 
 
-def test_cutoffs_and_provider_usage_accounting():
-    settings = Settings(shopping_time_seconds=4.0, shopping_token_limit=100, max_proposals_per_window=2,
-                        input_cost_per_million=2.0, output_cost_per_million=4.0)
-    assert cutoff_reason(settings, 3.99, 99, 1) is None
-    assert cutoff_reason(settings, 4.0, 0, 0) == "time_cutoff"
-    assert cutoff_reason(settings, 0.0, 100, 0) == "token_cutoff"
-    assert cutoff_reason(settings, 0.0, 0, 2) == "proposal_limit"
+def test_provider_usage_accounting():
+    settings = Settings(input_cost_per_million=2.0, output_cost_per_million=4.0)
 
     class Model:
         def generate(self, **kwargs):
