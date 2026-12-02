@@ -206,13 +206,13 @@ The Curator passes style information only through shared state, which the other 
 
 ## 7. Tools
 
-Tools are listed by their names in the code. External tools are interfaces in `fashion/providers/`, with offline implementations for the mock demo and evaluation and live ones for `--live`.
+Tools are listed by their names in the code. External tools are interfaces in `fashion/providers/`, with offline implementations for the mock demo and evaluation and live ones for `--live`. All three `view_*` tools live in `fashion/models/vision.py`, the only agent code that sends images to the model.
 
 ### Style Curator
 | Tool | What it must do | Implementations |
 |---|---|---|
 | `ImageSearchTool.search` (`fashion/providers/images.py`) | Given a text query, return style images with image URLs and source links | Live: `SerperImageSearch` (`fashion/providers/serper.py`, Serper Google Images, needs `SERPER_API_KEY`). Chosen over Pinterest, whose public search needs approval. Offline: `MockImageSearch` (`fashion/demo.py`) |
-| `view_uploads` / `view_inspiration` / `view_product` | View an image once and return a detailed text description | `fashion/models/vision.py`, using the shared model. The only agent code that sends images |
+| `view_uploads` / `view_inspiration` (`fashion/models/vision.py`) | View an uploaded or inspiration image once and return a detailed text description | The shared model |
 | `VerificationTool.verify_item` (`fashion/providers/carts.py`) | Confirm the user's letter size is in stock, the category is right, and the item can be added to a cart. `verify` (`fashion/pipeline/purchase.py`) runs on top of it | Live: `ShopMCPTool` (`fashion/providers/shop_mcp.py`), Shop MCP `lookup_catalog`. Offline: `SimulatedCartTool` |
 | `RetailerCartTool.create_cart` / `update_cart` (`fashion/providers/carts.py`) | Keep one cart per retailer matching the app's cart. Run by code (`fashion/pipeline/carts.py`), not chosen by an agent. Raise `CartToolError` for a retailer that cannot be reached | Live: `ShopMCPTool`, Shop MCP `create_cart`, `update_cart` (`https://mcp.shop.com`). Never `complete_checkout`. Offline: `SimulatedCartTool` |
 | `RetailerCartTool.get_checkout_link` (`fashion/providers/carts.py`) | Return the checkout URL for each retailer cart | Live: `ShopMCPTool`, the Shop MCP cart's `continue_url`. Offline: `SimulatedCartTool` |
@@ -222,6 +222,7 @@ Tools are listed by their names in the code. External tools are interfaces in `f
 |---|---|---|
 | `ProductSearchTool.search` (`fashion/providers/products.py`) | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | Live: `ShopMCPTool`, Shop MCP `search_catalog`, using only: query, category (when it maps to a Shopify category), maximum price (remaining budget), and size. US and USD. Offline: `CatalogProductSearch` (mock catalog and the fixed evaluation catalog) |
 | `ProductSearchTool.get_product_details` (`fashion/providers/products.py`) | Fetch full details for one product (all images, size availability, current price) | Same implementations as `ProductSearchTool.search` |
+| `view_product` (`fashion/models/vision.py`) | View a promising product's main photo once and return a detailed `appearance` description, which the Critic, appeals, and trimming reuse | The shared model |
 
 ### Critic
 The Critic has no tools. It judges each proposal's text against the taste profile and the liked style descriptions with the shared model (`critic.judge`, text only). It does not search; it only judges what the Shopper brings.
