@@ -196,7 +196,7 @@ Tools are listed by their names in the code. External tools are interfaces in `f
 |---|---|---|
 | `ImageSearchTool.search` (`fashion/providers/images.py`) | Given text queries and/or reference images, return style images with image URLs and source links | Pinterest API (**risk:** access tiers and whether general search is supported need checking), or another image source |
 | `view_uploads` / `view_inspiration` (`fashion/models/vision.py`) | View an uploaded or inspiration image once and return a detailed text description | `fashion/models/vision.py`, using the shared model |
-| `VerificationTool.verify_item` (`fashion/providers/carts.py`) | Confirm the user's letter size is in stock, the category is right, and the item can be added to a cart | Shop MCP product lookup (**TBD**) |
+| `VerificationTool.verify_item` (`fashion/providers/carts.py`) | Return the product's current details and whether the user's letter size can be added to a cart. `verify` (`fashion/pipeline/purchase.py`) runs on top of it and drops items whose category changed, whose size is unavailable, that are duplicates, or that exceed the requested count per category | Shop MCP product lookup (**TBD**) |
 | `RetailerCartTool.create_cart` (`fashion/providers/carts.py`) | Create one cart per retailer containing all of its items in a single call. Honor the idempotency key so a retry does not create a duplicate cart | Shop MCP (`https://mcp.shop.com`), ideally |
 | `RetailerCartTool.get_checkout_link` (`fashion/providers/carts.py`) | Return the checkout URL for each retailer cart | Shop MCP |
 
