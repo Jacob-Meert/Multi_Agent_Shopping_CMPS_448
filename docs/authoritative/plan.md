@@ -195,7 +195,7 @@ Tools are listed by what they need to do. Specific implementations are **TBD** u
 | Tool | What it must do | Candidate |
 |---|---|---|
 | `pinterest_search` | Given text queries and/or reference images, return style images with image URLs and source links | Pinterest API (**risk:** access tiers and whether general search is supported need checking), or another image source |
-| `view_uploads` / `view_inspiration` / `view_product` | View an image once and return a detailed text description | `fashion/models/vision.py`, using the shared model. The only agent code that sends images |
+| `view_uploads` / `view_inspiration` | View an uploaded or inspiration image once and return a detailed text description | `fashion/models/vision.py`, using the shared model |
 | `verify_item` | Confirm the user's letter size is in stock, the category is right, and the item can be added to a cart | Shop MCP product lookup (**TBD**) |
 | `create_cart` / `add_to_cart` | Create one cart per retailer and add items | Shop MCP (`https://mcp.shop.com`), ideally |
 | `get_checkout_link` | Return the checkout URL for each retailer cart | Shop MCP |
@@ -205,6 +205,7 @@ Tools are listed by what they need to do. Specific implementations are **TBD** u
 |---|---|---|
 | `product_search` | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | Shop MCP search (**TBD**, may be a different search tool). Offline catalog for evaluation |
 | `get_product_details` | Fetch full details for one product (all images, size availability, current price) | Same source as `product_search` |
+| `view_product` | View a proposed product's main photo once and return a detailed `appearance` description, which the Critic, appeals, and trimming reuse | `fashion/models/vision.py`, using the shared model |
 
 ### Critic
 | Tool | What it must do | Candidate |
@@ -212,6 +213,8 @@ Tools are listed by what they need to do. Specific implementations are **TBD** u
 | `compare_to_style` | Compare a product's text to the liked and disliked style descriptions | Shared model, text only. Optional embedding similarity score (**TBD**) |
 
 The Critic does not search. It only judges what the Shopper brings.
+
+All three `view_*` tools live in `fashion/models/vision.py`, the only agent code that sends images to the model.
 
 ### Shared
 | Tool | What it must do |
