@@ -189,23 +189,23 @@ The Curator passes style information only through shared state, which the other 
 
 ## 7. Tools
 
-Tools are listed by what they need to do. Specific implementations are **TBD** unless noted.
+Tools are listed by their names in the code. External tools are interfaces in `fashion/providers/`; the real adapters (Pinterest, Shop MCP) are **TBD** unless noted.
 
 ### Style Curator
 | Tool | What it must do | Candidate |
 |---|---|---|
-| `pinterest_search` | Given text queries and/or reference images, return style images with image URLs and source links | Pinterest API (**risk:** access tiers and whether general search is supported need checking), or another image source |
-| `view_uploads` / `view_inspiration` | View an uploaded or inspiration image once and return a detailed text description | `fashion/models/vision.py`, using the shared model |
-| `verify_item` | Confirm the user's letter size is in stock, the category is right, and the item can be added to a cart | Shop MCP product lookup (**TBD**) |
-| `create_cart` / `add_to_cart` | Create one cart per retailer and add items | Shop MCP (`https://mcp.shop.com`), ideally |
-| `get_checkout_link` | Return the checkout URL for each retailer cart | Shop MCP |
+| `ImageSearchTool.search` (`fashion/providers/images.py`) | Given text queries and/or reference images, return style images with image URLs and source links | Pinterest API (**risk:** access tiers and whether general search is supported need checking), or another image source |
+| `view_uploads` / `view_inspiration` (`fashion/models/vision.py`) | View an uploaded or inspiration image once and return a detailed text description | `fashion/models/vision.py`, using the shared model |
+| `VerificationTool.verify_item` (`fashion/providers/carts.py`) | Confirm the user's letter size is in stock, the category is right, and the item can be added to a cart | Shop MCP product lookup (**TBD**) |
+| `RetailerCartTool.create_cart` / `add_to_cart` (`fashion/providers/carts.py`) | Create one cart per retailer and add items | Shop MCP (`https://mcp.shop.com`), ideally |
+| `RetailerCartTool.get_checkout_link` (`fashion/providers/carts.py`) | Return the checkout URL for each retailer cart | Shop MCP |
 
 ### Shopper
 | Tool | What it must do | Candidate |
 |---|---|---|
-| `product_search` | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | Shop MCP search (**TBD**, may be a different search tool). Offline catalog for evaluation |
-| `get_product_details` | Fetch full details for one product (all images, size availability, current price) | Same source as `product_search` |
-| `view_product` | View a proposed product's main photo once and return a detailed `appearance` description, which the Critic, appeals, and trimming reuse | `fashion/models/vision.py`, using the shared model |
+| `ProductSearchTool.search` (`fashion/providers/products.py`) | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | Shop MCP search (**TBD**, may be a different search tool). Offline catalog for evaluation |
+| `ProductSearchTool.get_product_details` (`fashion/providers/products.py`) | Fetch full details for one product (all images, size availability, current price) | Same source as `ProductSearchTool.search` |
+| `view_product` (`fashion/models/vision.py`) | View a proposed product's main photo once and return a detailed `appearance` description, which the Critic, appeals, and trimming reuse | `fashion/models/vision.py`, using the shared model |
 
 ### Critic
 | Tool | What it must do | Candidate |
@@ -219,7 +219,7 @@ All three `view_*` tools live in `fashion/models/vision.py`, the only agent code
 ### Shared
 | Tool | What it must do |
 |---|---|
-| `check_budget` | Compute the cart total and remaining budget. Plain code, not an LLM |
+| `cart_total` / `remaining_budget` (`fashion/core/rules.py`) | Compute the cart total and remaining budget. Plain code, not an LLM |
 
 ---
 
