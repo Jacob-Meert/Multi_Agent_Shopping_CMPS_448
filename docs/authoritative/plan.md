@@ -193,20 +193,20 @@ The Curator passes style information only through shared state, which the other 
 Tools are listed by their names in the code. External tools are interfaces in `fashion/providers/`; the real adapters (Pinterest, Shop MCP) are **TBD** unless noted.
 
 ### Style Curator
-| Tool | What it must do | Candidate |
+| Tool | What it must do | Implementations |
 |---|---|---|
-| `ImageSearchTool.search` (`fashion/providers/images.py`) | Given text queries and/or reference images, return style images with image URLs and source links | Pinterest API (**risk:** access tiers and whether general search is supported need checking), or another image source |
-| `view_uploads` / `view_inspiration` (`fashion/models/vision.py`) | View an uploaded or inspiration image once and return a detailed text description | `fashion/models/vision.py`, using the shared model |
-| `VerificationTool.verify_item` (`fashion/providers/carts.py`) | Return the product's current details and whether the user's letter size can be added to a cart. `verify` (`fashion/pipeline/purchase.py`) runs on top of it and drops items whose category changed, whose size is unavailable, that are duplicates, or that exceed the requested count per category | Shop MCP product lookup (**TBD**) |
-| `RetailerCartTool.create_cart` (`fashion/providers/carts.py`) | Create one cart per retailer containing all of its items in a single call. Honor the idempotency key so a retry does not create a duplicate cart | Shop MCP (`https://mcp.shop.com`), ideally |
-| `RetailerCartTool.get_checkout_link` (`fashion/providers/carts.py`) | Return the checkout URL for each retailer cart | Shop MCP |
+| `ImageSearchTool.search` (`fashion/providers/images.py`) | Given text queries and/or reference images, return style images with image URLs and source links | `MockImageSearch` (`fashion/demo.py`) today. Live: `PinterestImageSearch` stub (`fashion/providers/pinterest.py`), **TBD** (**risk:** Pinterest API access tiers and whether general search is supported need checking; another image source is acceptable) |
+| `view_uploads` / `view_inspiration` (`fashion/models/vision.py`) | View an uploaded or inspiration image once and return a detailed text description | The shared model |
+| `VerificationTool.verify_item` (`fashion/providers/carts.py`) | Return the product's current details and whether the user's letter size can be added to a cart. `verify` (`fashion/pipeline/purchase.py`) runs on top of it and drops items whose category changed, whose size is unavailable, that are duplicates, or that exceed the requested count per category | `SimulatedCartTool` (`fashion/providers/carts.py`) today. Live: `ShopMCPTool` stub (`fashion/providers/shop_mcp.py`), **TBD** |
+| `RetailerCartTool.create_cart` (`fashion/providers/carts.py`) | Create one cart per retailer containing all of its items in a single call. Honor the idempotency key so a retry does not create a duplicate cart | `SimulatedCartTool` (`fashion/providers/carts.py`) today. Live: `ShopMCPTool` stub (`fashion/providers/shop_mcp.py`), **TBD** (ideally `https://mcp.shop.com`) |
+| `RetailerCartTool.get_checkout_link` (`fashion/providers/carts.py`) | Return the checkout URL for each retailer cart | `SimulatedCartTool` (`fashion/providers/carts.py`) today. Live: `ShopMCPTool` stub (`fashion/providers/shop_mcp.py`), **TBD** |
 
 ### Shopper
-| Tool | What it must do | Candidate |
+| Tool | What it must do | Implementations |
 |---|---|---|
-| `ProductSearchTool.search` (`fashion/providers/products.py`) | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | Shop MCP search (**TBD**, may be a different search tool). Offline catalog for evaluation |
-| `ProductSearchTool.get_product_details` (`fashion/providers/products.py`) | Fetch full details for one product (all images, size availability, current price) | Same source as `ProductSearchTool.search` |
-| `view_product` (`fashion/models/vision.py`) | View a proposed product's main photo once and return a detailed `appearance` description, which the Critic, appeals, and trimming reuse | `fashion/models/vision.py`, using the shared model |
+| `ProductSearchTool.search` (`fashion/providers/products.py`) | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | `CatalogProductSearch` (`fashion/providers/products.py`): the mock catalog today and the fixed evaluation catalog. Live: `ShopMCPTool` stub (`fashion/providers/shop_mcp.py`), **TBD** (may be a different search tool) |
+| `ProductSearchTool.get_product_details` (`fashion/providers/products.py`) | Fetch full details for one product (all images, size availability, current price) | Same implementations as `ProductSearchTool.search` |
+| `view_product` (`fashion/models/vision.py`) | View a proposed product's main photo once and return a detailed `appearance` description, which the Critic, appeals, and trimming reuse | The shared model |
 
 ### Critic
 The Critic has no tools. It judges each proposal's text against the taste profile and the liked and disliked style descriptions with the shared model (`critic.judge`, text only). It does not search; it only judges what the Shopper brings.
