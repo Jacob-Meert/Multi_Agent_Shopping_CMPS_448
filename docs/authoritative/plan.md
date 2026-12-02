@@ -206,34 +206,35 @@ The Curator passes style information only through shared state, which the other 
 
 ## 7. Tools
 
-Tools are listed by what they need to do. Specific implementations are **TBD** unless noted.
+Tools are listed by their names in the code. External tools are interfaces in `fashion/providers/`, with offline implementations for the mock demo and evaluation and live ones for `--live`.
 
 ### Style Curator
-| Tool | What it must do | Candidate |
+| Tool | What it must do | Implementations |
 |---|---|---|
-| `search` (web images) | Given a text query, return style images with image URLs and source links | Serper Google Images (`fashion/providers/serper.py`, needs `SERPER_API_KEY`). Chosen over Pinterest, whose public search needs approval |
+| `ImageSearchTool.search` (`fashion/providers/images.py`) | Given a text query, return style images with image URLs and source links | Live: `SerperImageSearch` (`fashion/providers/serper.py`, Serper Google Images, needs `SERPER_API_KEY`). Chosen over Pinterest, whose public search needs approval. Offline: `MockImageSearch` (`fashion/demo.py`) |
 | `view_uploads` / `view_inspiration` / `view_product` | View an image once and return a detailed text description | `fashion/models/vision.py`, using the shared model. The only agent code that sends images |
-| `verify_item` | Confirm the user's letter size is in stock, the category is right, and the item can be added to a cart | Shop MCP `lookup_catalog` |
-| `create_cart` / `update_cart` | Keep one cart per retailer matching the app's cart. Run by code, not chosen by an agent | Shop MCP `create_cart`, `update_cart` (`https://mcp.shop.com`). Never `complete_checkout` |
-| `get_checkout_link` | Return the checkout URL for each retailer cart | Shop MCP cart `continue_url` |
+| `VerificationTool.verify_item` (`fashion/providers/carts.py`) | Confirm the user's letter size is in stock, the category is right, and the item can be added to a cart. `verify` (`fashion/pipeline/purchase.py`) runs on top of it | Live: `ShopMCPTool` (`fashion/providers/shop_mcp.py`), Shop MCP `lookup_catalog`. Offline: `SimulatedCartTool` |
+| `RetailerCartTool.create_cart` / `update_cart` (`fashion/providers/carts.py`) | Keep one cart per retailer matching the app's cart. Run by code (`fashion/pipeline/carts.py`), not chosen by an agent. Raise `CartToolError` for a retailer that cannot be reached | Live: `ShopMCPTool`, Shop MCP `create_cart`, `update_cart` (`https://mcp.shop.com`). Never `complete_checkout`. Offline: `SimulatedCartTool` |
+| `RetailerCartTool.get_checkout_link` (`fashion/providers/carts.py`) | Return the checkout URL for each retailer cart | Live: `ShopMCPTool`, the Shop MCP cart's `continue_url`. Offline: `SimulatedCartTool` |
 
 ### Shopper
-| Tool | What it must do | Candidate |
+| Tool | What it must do | Implementations |
 |---|---|---|
-| `product_search` | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | Shop MCP `search_catalog`, using only: query, category (when it maps to a Shopify category), maximum price (remaining budget), and size. US and USD. Offline catalog for evaluation |
-| `get_product_details` | Fetch full details for one product (all images, size availability, current price) | Same source as `product_search` |
+| `ProductSearchTool.search` (`fashion/providers/products.py`) | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | Live: `ShopMCPTool`, Shop MCP `search_catalog`, using only: query, category (when it maps to a Shopify category), maximum price (remaining budget), and size. US and USD. Offline: `CatalogProductSearch` (mock catalog and the fixed evaluation catalog) |
+| `ProductSearchTool.get_product_details` (`fashion/providers/products.py`) | Fetch full details for one product (all images, size availability, current price) | Same implementations as `ProductSearchTool.search` |
 
 ### Critic
-| Tool | What it must do | Candidate |
-|---|---|---|
-| `compare_to_style` | Compare a product's text to the liked style descriptions | Shared model, text only. Optional embedding similarity score (**TBD**) |
-
-The Critic does not search. It only judges what the Shopper brings.
+The Critic has no tools. It judges each proposal's text against the taste profile and the liked style descriptions with the shared model (`critic.judge`, text only). It does not search; it only judges what the Shopper brings.
 
 ### Shared
 | Tool | What it must do |
 |---|---|
-| `check_budget` | Compute the cart total and remaining budget. Plain code, not an LLM |
+| `cart_total` / `remaining_budget` (`fashion/core/rules.py`) | Compute the cart total and remaining budget. Plain code, not an LLM |
+| `candidate_issue` (`fashion/core/rules.py`) | Hard-rule check used by the Shopper (to filter candidates) and the Critic (to reject before the model call): category still needed, size available, within remaining budget |
+| `missing_categories` (`fashion/core/rules.py`) | What is still left to buy. Shopping stops when it is empty |
+| `proposal_allowed` (`fashion/core/rules.py`) | Block re-proposing an item that is already in the cart or was rejected, declined, or removed |
+| `can_appeal` (`fashion/core/rules.py`) | Allow at most one appeal per item |
+| `append_fifo` (`fashion/core/rules.py`) | Keep the liked style list capped at 20, dropping the oldest first |
 
 ---
 
