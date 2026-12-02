@@ -181,7 +181,8 @@ flowchart TD
    - **Stops when any of these is true:**
      - every requested category is filled
      - the remaining budget cannot fit another item, or no matching products remain
-   - There are no time, token, or proposal cutoffs. Every proposal is added to the cart, declined, or rejected, and declined or rejected items are not proposed again, so a trip always ends.
+     - the Shopper has made **15** attempts this trip (`MAX_PROPOSALS_PER_TRIP`). Live search keeps surfacing new products, and each rejected item costs about four model calls, so without a cap a strict Critic could keep a trip running for hundreds of calls. The Curator then says how many items were tried and what is still missing, and offers to keep looking
+   - There are no time or token cutoffs. Every proposal is added to the cart, declined, or rejected, and declined or rejected items are not proposed again.
    - Control always returns to the Curator, which presents the cart. Shopping again keeps the cart and rejections.
 4. **Purchase.** Curator drops items with bad specs (silently), sends over-budget carts to the Critic for silent trimming, loads per-retailer carts, and returns checkout links or reports a failure. The conversation then continues, so the user can retry or keep shopping.
 5. **Finish.** The session ends when the user says they are done.
@@ -264,6 +265,7 @@ Agents are passed to `build_graph` as `Agents(curator, shopper, critic)`. The co
 | Inspiration board size | 6 |
 | Eviction policy | Oldest first |
 | Appeals per item | 1 |
+| Shopper attempts per shopping trip (`MAX_PROPOSALS_PER_TRIP`) | 15 (tune once the real model runs) |
 
 **API keys.** Each teammate sets these in their own `.env` at the repo root. `.env` is git-ignored; never commit, paste, or hardcode a value. `.env.example` lists the names.
 

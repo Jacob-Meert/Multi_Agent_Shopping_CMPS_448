@@ -120,6 +120,8 @@ def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, criti
         reason = state["stop_reason"]
         if not missing_categories(state["categories"], state["cart"]):
             reason = "categories_filled"
+        elif reason is None and state["proposed_count"] >= settings.max_proposals_per_trip:
+            reason = "attempts_used"  # the user can ask to keep going; the cart and rejections are kept
         if reason is None:
             return {}
         return {"stop_reason": reason, "shopping_seconds": state["shopping_seconds"] + elapsed}

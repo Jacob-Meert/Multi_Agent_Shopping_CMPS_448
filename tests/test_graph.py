@@ -198,13 +198,37 @@ def test_agents_are_swappable_and_only_critic_approval_fills_the_cart():
 
     eager = SimpleNamespace(propose=propose, consider_appeal=lambda *args: None)
     harsh = SimpleNamespace(judge=lambda *args: CriticDecision(approved=False, reason="No"), trim=critic.trim)
-    chat = Chat(agents=Agents(shopper=eager, critic=harsh))
+    chat = Chat(agents=Agents(shopper=eager, critic=harsh), settings=Settings(max_proposals_per_trip=1000))
     chat.say("Go shopping")
     assert chat.cart_ids == []
     tops = sum(product.category == "top" for product in mock_catalog().products.values())
     assert len(chat.events("rejected")) == tops
     assert chat.prompt["stop_reason"] == "no_match"
     assert Agents().shopper is shopper
+
+
+def test_proposal_cap_ends_a_trip_and_keep_going_continues_it():
+    def propose(model, tool, style, constraints, cart, excluded, reason):
+        product = next((p for p in tool.products.values() if p.id not in excluded and p.category == "top"), None)
+        return ShopperTurn(proposal=Proposal(product=product, rationale="x")) if product else ShopperTurn(
+            stop_reason="no_match")
+
+    eager = SimpleNamespace(propose=propose, consider_appeal=lambda *args: None)
+    harsh = SimpleNamespace(judge=lambda *args: CriticDecision(approved=False, reason="No"), trim=critic.trim)
+    chat = Chat(agents=Agents(shopper=eager, critic=harsh), settings=Settings(max_proposals_per_trip=4))
+    chat.say("Go shopping")
+    assert len(chat.events("rejected")) == 4
+    assert chat.prompt["stop_reason"] == "attempts_used"
+    assert "limit of tries" in chat.prompt["messages"][-1]["text"]
+    chat.say("keep going")
+    rejected = [event.product_id for event in chat.events("rejected")]
+    assert len(rejected) == len(set(rejected)) == 8
+    assert chat.prompt["stop_reason"] == "attempts_used"
+
+
+def test_proposal_cap_must_be_positive():
+    with pytest.raises(ValueError, match="MAX_PROPOSALS_PER_TRIP"):
+        Settings(max_proposals_per_trip=0)
 
 
 def test_curator_recovers_from_bad_actions_and_cannot_loop_forever():

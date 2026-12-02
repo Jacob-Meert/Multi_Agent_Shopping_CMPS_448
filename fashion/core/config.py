@@ -14,12 +14,15 @@ INSPIRATION_VIEW_LIMIT = 12  # images viewed per search
 @dataclass(frozen=True)
 class Settings:
     max_curator_steps: int = 8
+    max_proposals_per_trip: int = 15
     input_cost_per_million: float | None = None
     output_cost_per_million: float | None = None
 
     def __post_init__(self) -> None:
         if self.max_curator_steps <= 0:
             raise ValueError("CURATOR_MAX_STEPS must be positive.")
+        if self.max_proposals_per_trip <= 0:
+            raise ValueError("MAX_PROPOSALS_PER_TRIP must be positive.")
         for rate in (self.input_cost_per_million, self.output_cost_per_million):
             if rate is not None and (not isfinite(rate) or rate < 0):
                 raise ValueError("Model cost rates must be finite and nonnegative.")
@@ -31,12 +34,13 @@ class Settings:
         output_cost = os.getenv("LLM_OUTPUT_COST_PER_MILLION")
         return cls(
             max_curator_steps=int(os.getenv("CURATOR_MAX_STEPS") or "8"),
+            max_proposals_per_trip=int(os.getenv("MAX_PROPOSALS_PER_TRIP") or "15"),
             input_cost_per_million=float(input_cost) if input_cost else None,
             output_cost_per_million=float(output_cost) if output_cost else None,
         )
 
     @property
     def recursion_limit(self) -> int:
-        # LangGraph's step limit. Shopping has no cutoffs, so this only needs to sit well above
-        # the steps a trip takes to exhaust a catalog (about five per proposal).
+        # LangGraph's step limit, a backstop only. Shopping is capped by max_proposals_per_trip,
+        # which ends a trip long before this (about five steps per proposal).
         return 10_000

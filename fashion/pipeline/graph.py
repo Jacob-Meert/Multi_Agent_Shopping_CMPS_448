@@ -272,8 +272,12 @@ def build_graph(
         return update
 
     def shopping_report(state: FashionState) -> FashionState:
-        return {"messages": _say(state, "tool", f"shop: finished ({state['stop_reason']}). "
-                                 f"The cart has {len(state['cart'])} items totaling ${cart_total(state['cart'])}.")}
+        text = f"shop: finished ({state['stop_reason']}). "
+        if state["stop_reason"] == "attempts_used":
+            text += (f"Tried {state['proposed_count']} items, the limit for one trip. "
+                     f"Still missing: {missing_categories(state['categories'], state['cart'])}. ")
+        text += f"The cart has {len(state['cart'])} items totaling ${cart_total(state['cart'])}."
+        return {"messages": _say(state, "tool", text)}
 
     def purchase(state: FashionState, session: ModelSession) -> FashionState:
         update = run_purchase(state, session, critic=agents.critic, verification=verification,
