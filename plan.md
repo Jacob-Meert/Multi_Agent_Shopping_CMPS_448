@@ -294,7 +294,151 @@ The offline mode exists so evaluation runs are repeatable. Dataset and catalog c
 
 ## 12. Evaluation
 
-Owned by **Jason**. Baselines, metrics, and datasets to be added here.
+### 12.1 Objective
+
+Determine whether multi-agent collaboration improves personalized clothing
+recommendations compared to a single-agent system, particularly whether the
+adversarial relationship between the Shopper and Critic improves recommendation
+quality.
+
+### 12.2 Baseline Systems
+
+- **Single-Agent (Baseline):** One agent interprets the user's style, searches
+  the product catalog, and selects clothing recommendations.
+- **Multi-Agent:** Specialized agents collaborate to discover, evaluate,
+  and verify clothing recommendations according to the system architecture.
+
+Both systems should use the same underlying model, user inputs, offline product
+catalog, and shopping constraints. Both should attempt to fulfill the same
+requested clothing categories and quantities.
+
+### 12.3 Evaluation Dataset
+
+Evaluation will be performed offline to ensure repeatability and avoid
+dependencies on live product availability.
+
+- **User profiles:** Approximately 10 handcrafted test cases containing
+  style descriptions, inspiration images (where applicable), clothing
+  categories, budget, and letter size.
+- **Product catalog:** A fixed dataset of clothing products containing
+  product IDs, names, categories, prices, available sizes, images,
+  descriptions, and other relevant attributes.
+- **Reference criteria:** Predetermined style preferences and disliked
+  attributes for each test case to guide independent evaluation.
+
+Test cases should represent diverse fashion styles, constraints, and levels
+of specificity.
+
+Specific dataset and catalog sources: **TBD**.
+
+### 12.4 Evaluation Metrics
+
+#### Recommendation Quality
+
+| Metric | Measurement |
+|---|---|
+| Recommendation Success Rate | Percentage of recommended items judged suitable for the user's style. |
+| Style Relevance | Average style compatibility rating (1-5). |
+| Preference Violation Rate | Percentage of items containing explicitly disliked features. |
+
+#### Constraint Satisfaction
+
+| Metric | Measurement |
+|---|---|
+| Category Fulfillment Rate | Percentage of requested clothing items successfully fulfilled, respecting category counts. |
+| Budget Compliance | Percentage of final carts within the user's total budget. |
+| Size Compliance | Percentage of recommended items available in the user's requested size. |
+| Product Validity | Percentage of recommended items with valid catalog IDs and accurate product information. |
+
+#### Computational Performance
+
+| Metric | Measurement |
+|---|---|
+| Execution Time | Average time required to generate recommendations. |
+| Token Usage | Average total tokens consumed per test case. |
+| API Cost | Estimated average API cost per test case. |
+| Model Calls | Average number of LLM calls per test case. |
+
+#### Agent Collaboration
+
+| Metric | Measurement |
+|---|---|
+| Critic Rejection Rate | Percentage of initial Shopper proposals rejected by the Critic. |
+| Appeal Success Rate | Percentage of appeals resulting in a reversed Critic decision. |
+| Critic Effectiveness | Difference in suitability between approved and rejected proposals, measured independently. |
+
+Agent collaboration metrics are specific to the multi-agent system and
+are intended to help explain its behavior.
+
+### 12.5 Metric Calculations
+
+- Success Rate = Suitable recommendations / Total recommendations * 100
+- Preference Violation Rate = Items violating preferences / Total recommendations * 100
+- Category Fulfillment Rate = Fulfilled requested items / Total requested items * 100
+- Budget Compliance = Carts within budget / Total carts * 100
+- Size Compliance = Items available in requested size / Total recommendations * 100
+
+Category fulfillment should be capped at the requested quantity for each
+category. Empty carts receive zero fulfillment, and recommendation success
+rate is undefined rather than treated as 100%.
+
+### 12.6 Automated Testing
+
+Implement a Python evaluation script that:
+
+1. Loads the predefined user profiles and offline product catalog.
+2. Runs each test case through both systems.
+3. Uses identical confirmed style profiles and inspiration sets to isolate
+   the effectiveness of the shopping architecture.
+4. Passes the generated recommendations to an independent evaluator agent,
+   without revealing which system produced them.
+5. Evaluates subjective metrics using a consistent scoring rubric and
+   predetermined reference criteria.
+6. Calculates objective metrics such as budget, size, and category
+   compliance programmatically.
+7. Records execution time, token usage, and agent interactions.
+8. Aggregates results and exports them to CSV or JSON for analysis.
+
+Recommendation quality should be evaluated before simulated user cart
+review, while final constraint satisfaction should also be measured
+after Purchaser verification.
+
+The Purchaser will operate in simulated mode during evaluation.
+No real retailer carts or purchases will be created.
+
+### 12.7 Independent Evaluator
+
+The evaluator agent is separate from the recommendation pipeline and
+must not use the Critic's decisions as ground truth.
+
+For each recommended item, the evaluator determines:
+
+- Whether the item is a suitable recommendation (yes/no).
+- Style relevance on a scale of 1-5.
+- Whether the item violates any explicit user preferences.
+- A short justification for its assessment.
+
+The same evaluation prompt and scoring criteria should be used for
+both systems.
+
+### 12.8 Hypothesis
+
+The multi-agent system is expected to achieve higher recommendation
+success rates, greater style relevance, and fewer preference violations
+than the single-agent baseline due to agent specialization and
+independent criticism.
+
+These improvements may come at the expense of increased execution time,
+token usage, and API costs.
+
+### 12.9 Limitations
+
+- Automated style evaluation is a proxy for actual user satisfaction.
+- Fashion preferences are inherently subjective.
+- A small offline dataset may limit generalizability.
+- Offline evaluation does not fully capture live shopping conditions.
+- Using confirmed style profiles isolates the shopping architecture but
+  does not independently evaluate the Style Curator's interactive performance.
 
 ---
 
