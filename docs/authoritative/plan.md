@@ -208,11 +208,7 @@ Tools are listed by their names in the code. External tools are interfaces in `f
 | `view_product` (`fashion/models/vision.py`) | View a proposed product's main photo once and return a detailed `appearance` description, which the Critic, appeals, and trimming reuse | `fashion/models/vision.py`, using the shared model |
 
 ### Critic
-| Tool | What it must do | Candidate |
-|---|---|---|
-| `compare_to_style` | Compare a product's text to the liked and disliked style descriptions | Shared model, text only. Optional embedding similarity score (**TBD**) |
-
-The Critic does not search. It only judges what the Shopper brings.
+The Critic has no tools. It judges each proposal's text against the taste profile and the liked and disliked style descriptions with the shared model (`critic.judge`, text only). It does not search; it only judges what the Shopper brings.
 
 All three `view_*` tools live in `fashion/models/vision.py`, the only agent code that sends images to the model.
 
@@ -425,6 +421,7 @@ token usage, and API costs.
 
 - Web UI library
 - Product search source (Shop MCP or something else)
+- Optional embedding similarity score to support the Critic's judgment
 - Pinterest access method
 - Offline dataset and catalog (Jason)
 - Retry behavior: an unchanged cart reuses its idempotency key. Replacing an earlier retailer cart after the cart changes is still undecided
