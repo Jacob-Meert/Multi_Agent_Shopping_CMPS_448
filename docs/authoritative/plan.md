@@ -118,6 +118,7 @@ Rules for anyone changing the code:
 **Job:** gatekeeper for the cart.
 
 - Prompted to be **strict**. Judges each proposed item against the taste profile, the liked and disliked style descriptions, and the constraints. Sees **text only**.
+- **Hard rules first:** before any model call, plain code (`candidate_issue` in `fashion/core/rules.py`) rejects a proposal whose category is already filled or was not requested, whose letter size is unavailable, or that costs more than the remaining budget. The Shopper filters its candidates with the same check.
 - Approve: the item goes into the cart. This is the **only** way an item enters the cart, enforced in code. The Shopper has no cart access.
 - Reject: the item is dropped and a short reason goes back to the Shopper.
 - Answers at most one appeal per item. Its decision is final.
@@ -216,6 +217,7 @@ All three `view_*` tools live in `fashion/models/vision.py`, the only agent code
 | Tool | What it must do |
 |---|---|
 | `cart_total` / `remaining_budget` (`fashion/core/rules.py`) | Compute the cart total and remaining budget. Plain code, not an LLM |
+| `candidate_issue` (`fashion/core/rules.py`) | Hard-rule check used by the Shopper (to filter candidates) and the Critic (to reject before the model call): category still needed, size available, within remaining budget |
 
 ---
 
