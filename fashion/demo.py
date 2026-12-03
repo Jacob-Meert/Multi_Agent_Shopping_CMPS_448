@@ -190,9 +190,9 @@ class MockModel:
             product = context["product"]
             description = f"{product['name']} {product['description']}".lower()
             matches = sum(term.lower() in description for term in context["preferred"])
-            violates = any(term.lower() in description for term in context["disliked"])
-            relevance = 1 if violates else min(5, 2 + 2 * matches)
-            return {"suitable": relevance >= 4, "relevance": relevance, "violates_preference": violates,
+            violated_rule = next((term for term in context["disliked"] if term.lower() in description), None)
+            relevance = 1 if violated_rule else min(5, 2 + 2 * matches)
+            return {"relevance": relevance, "violated_rule": violated_rule,
                     "justification": "Mock rubric based on matches against the provided reference terms."}
         raise ValueError(f"No mock response for task {task!r}.")
 
@@ -203,4 +203,5 @@ def build_demo_graph(settings: Settings, model: MultimodalModel | None = None, s
     products = shop or mock_catalog()
     carts = shop or SimulatedCartTool(products)
     return build_graph(model=model or MockModel(), products=products, images=images or MockImageSearch(),
-                       verification=carts, retailer_carts=carts, settings=settings)
+                       verification=carts, retailer_carts=carts, settings=settings,
+                       inspect_product_images=shop is not None)

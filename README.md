@@ -157,7 +157,13 @@ python -m evaluation.evaluate
 python -m pytest -q
 ```
 
+The evaluation prints progress for each profile and stage. To try one profile before running the full Claude comparison, run `python -m evaluation.evaluate --model claude --profile neutral-minimalist --output evaluation/results/claude-smoke.json`. Claude runs make paid API calls. The JSON report is written when the run finishes.
+
+With the built-in mock product catalog, the Shopper and independent evaluator use listing text for product judgments, including when the model is Claude. The browser still displays the swatches. Live Shop MCP products and custom evaluation catalogs supplied via `--catalog` use photo inspection. The evaluation JSON records this setting in `inspect_product_images`.
+
 The evaluation runs ten handcrafted profiles through the single-agent baseline and multi-agent workflow with identical confirmed style and constraints. The independent evaluator gets products and reference criteria with system names and Critic decisions omitted. Recommendation quality is scored before review, and constraint metrics are recorded both before review and after verification. The JSON report includes per-profile ratings, interaction traces, model calls, tokens, estimated cost, timing, and aggregated metrics. The Critic effectiveness score is the difference in independently rated suitability between final approvals and final rejections, in percentage points. Empty recommendation sets and unavailable metrics appear as JSON `null`. Evaluator usage is recorded separately from the recommendation runs.
+
+Record explicit restrictions in each profile's `disliked` list. A missing preference can lower the relevance score. A preference violation counts only when the evaluator cites a matching `disliked` entry, which the report includes as `violated_rule`. An item is suitable when its relevance is at least 4 out of 5 and no verified restriction was violated.
 
 The default export is `evaluation/results/comparison.json`. Use `--output` for another path, `--profiles` to load a different profile file, and `--catalog` to load a fixed JSON array matching `Product` in `fashion/core/schemas.py`. To use an injected model and a live, read-only product source for a smoke run, call `evaluation.evaluate.run_comparison` in Python. Both systems have simulated verification and the multi-agent checkout is wired directly to simulated carts. Use a fixed catalog for the offline experiment. The fixture and scripted model are intended for smoke testing; the exported results from that setup cannot support a conclusion about recommendation quality.
 

@@ -179,6 +179,7 @@ def build_graph(
     retailer_carts: RetailerCartTool,
     agents: Agents = Agents(),
     settings: Settings | None = None,
+    inspect_product_images: bool = True,
 ):
     settings = settings or Settings()
     curator_agent = agents.curator
@@ -364,7 +365,7 @@ def build_graph(
     graph.add_node("rewrite_profile", with_model(model, settings, rewrite_profile))
     graph.add_node("shopping", build_shopping_graph(
         model=model, shopper=agents.shopper, critic=agents.critic, products=products,
-        retailer_carts=retailer_carts, settings=settings))
+        retailer_carts=retailer_carts, settings=settings, inspect_product_images=inspect_product_images))
     graph.add_node("purchase", with_model(model, settings, purchase))
 
     graph.add_conditional_edges("curator", after_curator, [

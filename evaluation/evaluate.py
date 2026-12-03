@@ -1,5 +1,6 @@
 import argparse
 import json
+from collections.abc import Callable
 from pathlib import Path
 from time import monotonic
 
@@ -26,13 +27,15 @@ DIRECTORY = Path(__file__).resolve().parent
 
 
 def run_multi_agent(
-    profile: EvaluationProfile, products: ProductSearchTool, model: MultimodalModel, settings: Settings
+    profile: EvaluationProfile, products: ProductSearchTool, model: MultimodalModel, settings: Settings,
+    *, inspect_product_images: bool = True,
 ) -> RecommendationRun:
     # The Curator's conversation is out of scope here, so shopping and the purchase tool run without it.
     simulated = SimulatedCartTool(products)
     agents = Agents()
     shopping = build_shopping_graph(model=model, shopper=agents.shopper, critic=agents.critic,
-                                    products=products, retailer_carts=simulated, settings=settings)
+                                    products=products, retailer_carts=simulated, settings=settings,
+                                    inspect_product_images=inspect_product_images)
 
     def buy(state, session):
         return run_purchase(state, session, critic=agents.critic, verification=simulated, retailer_carts=simulated)
@@ -86,22 +89,30 @@ def run_comparison(
     model: MultimodalModel,
     settings: Settings,
     evaluator_model: MultimodalModel | None = None,
+    *,
+    inspect_product_images: bool = True,
+    progress: Callable[[str], None] | None = None,
 ) -> dict:
     if not profiles or len({profile.id for profile in profiles}) != len(profiles):
         raise ValueError("Evaluation requires profiles with unique IDs.")
     cases = []
     measurements: dict[str, list[dict[str, Measurement]]] = {"single_agent": [], "multi_agent": []}
-    for profile in profiles:
+    for index, profile in enumerate(profiles, start=1):
+        label = f"[{index}/{len(profiles)}] {profile.id}"
         style = profile.style.model_copy(update={
             "liked": append_fifo([], profile.style.liked, LIKED_LIMIT),
         })
         profile = profile.model_copy(update={"style": style})
-        runs = {
-            "single_agent": run_baseline(profile.user, profile.style, products, model, settings),
-            "multi_agent": run_multi_agent(profile, products, model, settings),
-        }
+        if progress:
+            progress(f"{label} - running single-agent baseline")
+        baseline = run_baseline(profile.user, profile.style, products, model, settings)
+        if progress:
+            progress(f"{label} - running multi-agent workflow")
+        multi_agent = run_multi_agent(profile, products, model, settings,
+                                      inspect_product_images=inspect_product_images)
+        runs = {"single_agent": baseline, "multi_agent": multi_agent}
         session = ModelSession(evaluator_model or model, settings)
-        judge = IndependentEvaluator(session, profile)
+        judge = IndependentEvaluator(session, profile, inspect_product_images=inspect_product_images)
         # Present individual products in a stable order without labelling their system or decision.
         products_to_judge = {
             product.model_dump_json(): product
@@ -109,6 +120,8 @@ def run_comparison(
             for product in [*(item.product for item in run.recommendations),
                             *(event.product for event in run.interactions if event.product is not None)]
         }
+        if progress:
+            progress(f"{label} - scoring {len(products_to_judge)} distinct products")
         for key in sorted(products_to_judge):
             judge.assess(products_to_judge[key])
         case = {"profile_id": profile.id}
@@ -133,8 +146,11 @@ def run_comparison(
         ]
         case["evaluator_usage"] = session.usage.model_dump(mode="json")
         cases.append(case)
+        if progress:
+            progress(f"{label} - complete")
     return {
         "mode": "simulated_checkout",
+        "inspect_product_images": inspect_product_images,
         "summary": {system: _aggregate(rows) for system, rows in measurements.items()},
         "cases": cases,
     }
@@ -143,16 +159,22 @@ def run_comparison(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compare shopping workflows using simulated checkout.")
     parser.add_argument("--profiles", type=Path, default=DIRECTORY / "profiles.json")
+    parser.add_argument("--profile", help="Run just one profile by its ID.")
     parser.add_argument("--catalog", type=Path, help="Optional fixed JSON array of Product records.")
     parser.add_argument("--output", type=Path, default=DIRECTORY / "results" / "comparison.json")
     parser.add_argument("--model", choices=("mock", "claude"), default="mock", help="claude makes paid API calls.")
     args = parser.parse_args()
 
     profiles = TypeAdapter(list[EvaluationProfile]).validate_json(args.profiles.read_text(encoding="utf-8"))
+    if args.profile:
+        profiles = [profile for profile in profiles if profile.id == args.profile]
+        if not profiles:
+            parser.error(f"profile {args.profile!r} was not found in {args.profiles}")
     catalog = CatalogProductSearch.from_json(args.catalog) if args.catalog else mock_catalog()
     settings = Settings.from_env()
     model = ClaudeModel() if args.model == "claude" else MockModel()
-    report = run_comparison(profiles, catalog, model, settings)
+    report = run_comparison(profiles, catalog, model, settings, inspect_product_images=args.catalog is not None,
+                            progress=lambda message: print(message, flush=True))
     report["catalog"] = str(args.catalog) if args.catalog else "synthetic demo fixture"
     report["model"] = MODEL if args.model == "claude" else "scripted mock"
     args.output.parent.mkdir(parents=True, exist_ok=True)

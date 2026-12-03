@@ -20,7 +20,8 @@ from fashion.models.vision import view_product
 
 
 def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, critic: CriticAgent,
-                         products: ProductSearchTool, retailer_carts: RetailerCartTool, settings: Settings):
+                         products: ProductSearchTool, retailer_carts: RetailerCartTool, settings: Settings,
+                         inspect_product_images: bool = True):
     def start_shopping(state: FashionState) -> FashionState:
         return {"window_started_at": monotonic(), "proposed_count": 0, "stop_reason": None, "unavailable_item_ids": set(),
                 "checkout_result": None, "current_proposal": None, "current_decision": None,
@@ -41,19 +42,22 @@ def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, criti
         if turn.unavailable_id:
             update["unavailable_item_ids"] = state["unavailable_item_ids"] | {turn.unavailable_id}
         if turn.proposal:
-            product = turn.proposal.product
+            proposal = turn.proposal
+            product = proposal.product
             if not proposal_allowed(product.id, state["cart"], excluded):
                 raise ValueError("The Shopper returned a duplicate or excluded product.")
-            appearance = state["appearances"].get(product.id)
-            if appearance is None:
-                view = view_product(session, product, style_from(state), state.get("request", ""))
-                if not view.promising or view.description is None:
-                    update["rejected_item_ids"] = state["rejected_item_ids"] | {product.id}
-                    update["last_rejection_reason"] = f"Declined {product.name} after viewing: {view.reason}"
-                    return update
-                appearance = view.description.render()
-                update["appearances"] = {**state["appearances"], product.id: appearance}
-            update["current_proposal"] = turn.proposal.model_copy(update={"appearance": appearance})
+            if inspect_product_images:
+                appearance = state["appearances"].get(product.id)
+                if appearance is None:
+                    view = view_product(session, product, style_from(state), state.get("request", ""))
+                    if not view.promising or view.description is None:
+                        update["rejected_item_ids"] = state["rejected_item_ids"] | {product.id}
+                        update["last_rejection_reason"] = f"Declined {product.name} after viewing: {view.reason}"
+                        return update
+                    appearance = view.description.render()
+                    update["appearances"] = {**state["appearances"], product.id: appearance}
+                proposal = proposal.model_copy(update={"appearance": appearance})
+            update["current_proposal"] = proposal
             update["interactions"] = state["interactions"] + [record_proposal(product)]
         return update
 

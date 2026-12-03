@@ -72,8 +72,13 @@ def test_mock_image_search_paginates_thirty_six_distinct_palettes():
 
 
 def test_demo_uses_style_fixture_for_distinct_inspiration_and_carts():
+    class TextOnlyProducts(MockModel):
+        def generate(self, **kwargs):
+            assert kwargs["task"] != "view_product"
+            return super().generate(**kwargs)
+
     settings = Settings()
-    graph = build_demo_graph(settings)
+    graph = build_demo_graph(settings, model=TextOnlyProducts())
     carts = []
     for style, text, expected_top in [
         ("techwear", "Techwear waterproof black nylon technical vest utility jacket", "mock-tech-vest"),

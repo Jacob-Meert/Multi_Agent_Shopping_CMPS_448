@@ -17,36 +17,58 @@ class EvaluationProfile(Record):
     disliked: list[Name]
 
 
-class Rating(Record):
-    suitable: bool
+class ProductAssessment(Record):
     relevance: Literal[1, 2, 3, 4, 5]
-    violates_preference: bool
+    violated_rule: Name | None
     justification: Name
 
 
+class Rating(ProductAssessment):
+    violated_rule: Name | None = None
+    suitable: bool
+    violates_preference: bool
+
+
 class IndependentEvaluator:
-    def __init__(self, session: ModelSession, profile: EvaluationProfile) -> None:
+    def __init__(self, session: ModelSession, profile: EvaluationProfile, *, inspect_product_images: bool = True) -> None:
         self.cache: dict[str, Rating] = {}
         self.session = session
         self.profile = profile
+        self.restrictions = {rule.casefold(): rule for rule in profile.disliked}
+        self.inspect_product_images = inspect_product_images
 
     def assess(self, product: Product) -> Rating:
         key = product.model_dump_json()
         if key not in self.cache:
-            self.cache[key] = self.session.ask(
+            images = [ImageInput(url, "item under review") for url in product.image_urls] if self.inspect_product_images else []
+            assessment = self.session.ask(
                 "evaluate_recommendation",
                 "Assess this item independently against the confirmed style and reference criteria. "
                 "Rate style relevance from 1 (conflicting), 2 (weak), 3 (mixed), 4 (strong), "
-                "to 5 (exceptional). Mark suitable for a strong or exceptional match with no "
-                "explicit preference violation. State any violation and give a short justification.",
+                "to 5 (exceptional). Apply style preferences to the relevant garment type. "
+                "Missing a preferred feature can lower relevance. For violated_rule, copy one "
+                "entry verbatim from the disliked list only if the item contains that feature. "
+                "Return null when no listed restriction is broken or disliked is empty. "
+                "Give a short justification based on the product evidence.",
                 {
                     "style": style_text(self.profile.style),
                     "preferred": self.profile.preferred,
                     "disliked": self.profile.disliked,
                     "product": product.model_dump(mode="json", exclude={"image_urls"}),
                 },
-                [ImageInput(url, "item under review") for url in product.image_urls],
-                Rating,
+                images,
+                ProductAssessment,
+            )
+            violated_rule = self.restrictions.get((assessment.violated_rule or "").casefold())
+            justification = assessment.justification
+            if assessment.violated_rule and violated_rule is None:
+                justification += " The cited restriction was absent from the profile's disliked list."
+            self.cache[key] = Rating(
+                relevance=assessment.relevance,
+                violated_rule=violated_rule,
+                justification=justification,
+                suitable=assessment.relevance >= 4 and violated_rule is None,
+                violates_preference=violated_rule is not None,
             )
         return self.cache[key]
 
