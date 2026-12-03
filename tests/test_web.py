@@ -27,6 +27,7 @@ def test_local_web_api_streams_the_workflow_and_guards_stale_prompts():
 
             streamed = []
             agents = []
+            last_events = []
 
             def post(path, payload):
                 status, data = call("POST", path, payload)
@@ -36,6 +37,7 @@ def test_local_web_api_streams_the_workflow_and_guards_stale_prompts():
                 assert events[-1]["type"] == "result", events
                 streamed.extend(event["image"] for event in events if event["type"] == "inspiration")
                 agents.append([event["agent"] for event in events if event["type"] == "progress"])
+                last_events[:] = events
                 return events[-1]
 
             assert b"Style &amp; Cart" in call("GET", "/")[1]
@@ -51,7 +53,9 @@ def test_local_web_api_streams_the_workflow_and_guards_stale_prompts():
             invalid = post("/api/resume", resume(first, text=""))
             assert "Send a message" in invalid["prompt"]["error"]
             shopped = post("/api/resume", resume(invalid, text="Go shopping", style_confirmed=True))
+            shopped_events = list(last_events)
             assert len(shopped["prompt"]["cart"]) == 1
+            assert any(event["type"] == "message" and event["role"] == "curator" for event in shopped_events)
             working = agents[-1]
             assert working[0] == "Curator" and "Shopper" in working and "Critic" in working
             assert working.index("Shopper") < working.index("Critic")
@@ -81,3 +85,11 @@ def test_shopping_progress_shows_the_try_count_and_cart_size():
     assert progress("critic_judge", {"proposed_count": 4, "cart": []}, settings)["message"].startswith("Try 4 of 15 · 0 items")
     assert progress("curator", {}, settings)["message"] == "Deciding what to do next…"
     assert progress("reply", {}, settings) is None
+
+
+def test_no_op_steps_keep_the_previous_label():
+    settings = Settings()
+    assert progress("view_photos", {"taste_profile": "", "inspiration_images": []}, settings) is None
+    assert progress("view_photos", {"taste_profile": "", "inspiration_images": ["data:x"]}, settings)
+    assert progress("sync_store_carts", {"cart": []}, settings) is None
+    assert progress("sync_store_carts", {"cart": [], "proposed_count": 1}, settings, shopping=True)

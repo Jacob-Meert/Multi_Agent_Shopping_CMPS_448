@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 LIKED_LIMIT = 20
 BOARD_SIZE = 6  # photos on the inspiration board
 INSPIRATION_VIEW_LIMIT = 12  # images viewed per search
+SEARCHES_PER_MESSAGE = 2  # inspiration searches per user message, so one message cannot run for minutes
 
 
 @dataclass(frozen=True)

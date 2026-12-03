@@ -169,6 +169,7 @@ function renderIntake() {
       errorLine.textContent = "Choose photos totaling 7 MB or less.";
       return;
     }
+    if (message) addBubble("user", message);
     try {
       await request("/api/start", { inspiration_text: message, inspiration_images: await Promise.all(files.map(readImage)) });
     } catch (error) {
@@ -245,12 +246,16 @@ function renderPrompt(prompt) {
   const form = element("form");
   const text = element("textarea", "", { rows: 2, placeholder: "Message your curator" });
   form.append(labelled("Message", text));
-  const send = (message, confirmed = false) => resume({
-    style_confirmed: confirmed,
-    text: message,
-    removed_images: [...removedImages],
-    removed_ids: choices.filter(choice => choice.input.value === "remove").map(choice => choice.id),
-  });
+  const send = (message, confirmed = false) => {
+    if (message) addBubble("user", message);
+    text.value = "";
+    return resume({
+      style_confirmed: confirmed,
+      text: message,
+      removed_images: [...removedImages],
+      removed_ids: choices.filter(choice => choice.input.value === "remove").map(choice => choice.id),
+    });
+  };
   formControls(form, [
     element("button", "Send", { type: "submit", class: "secondary" }),
     button("Go shopping", () => send(text.value.trim(), true)),
@@ -264,6 +269,17 @@ function renderPrompt(prompt) {
 
 function resume(answer) {
   return request("/api/resume", { session_id: sessionId, interrupt_id: interruptId, answer });
+}
+
+// Messages appear as they are written, before the request finishes. The chat log is redrawn from the server's
+// copy when it does, so these are only previews.
+function addBubble(role, text) {
+  let log = screen.querySelector(".chat");
+  if (!log) {
+    log = element("div", "", { class: "chat", role: "log", "aria-label": "Conversation" });
+    screen.insertBefore(log, statusLine.parentElement === screen ? statusLine : null);
+  }
+  log.append(element("p", text, { class: "bubble " + role }));
 }
 
 // A spinner with the agent that is running right now. It stays up while agents hand off to each other
@@ -305,6 +321,7 @@ async function request(path, body) {
         buffer = buffer.slice(end + 1);
         if (event.type === "progress") showStatus(event.agent, event.message);
         if (event.type === "inspiration") addToBoard(event.image);
+        if (event.type === "message") addBubble(event.role, event.text);
         if (event.type === "error") throw new Error(event.error);
         if (event.type === "result") {
           sessionId = event.session_id;

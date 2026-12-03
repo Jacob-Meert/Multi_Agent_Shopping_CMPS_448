@@ -46,9 +46,16 @@ ACTIVITIES = {
 SHOPPING_STEPS = {"shopper_propose", "critic_judge", "shopper_appeal", "critic_appeal"}
 
 
-def progress(node: str, state: dict, settings: Settings) -> dict | None:
-    """The spinner label for a node that is starting, with the try count and cart size while shopping."""
+def progress(node: str, state: dict, settings: Settings, shopping: bool = False) -> dict | None:
+    """The spinner label for a node that is starting, with the try count and cart size while shopping.
+
+    Steps that do nothing this time keep the previous label: viewing photos when none were uploaded, and the
+    store cart sync that runs after every message (it is labelled only after a Critic approval)."""
     if node not in ACTIVITIES:
+        return None
+    if node == "view_photos" and (state.get("taste_profile") or not state.get("inspiration_images")):
+        return None
+    if node == "sync_store_carts" and not shopping:
         return None
     agent, message = ACTIVITIES[node]
     if node in SHOPPING_STEPS and isinstance(state, dict) and "proposed_count" in state:
@@ -104,12 +111,22 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
                         connected = False
 
             emit({"type": "progress", "agent": "Curator", "message": "Reading your message…"})
+            said_before: dict[str, int] = {}  # Curator task id -> messages before it ran
             try:
-                for _, mode, chunk in graph.stream(data, config, stream_mode=["tasks", "custom"], subgraphs=True):
+                for namespace, mode, chunk in graph.stream(data, config, stream_mode=["tasks", "custom"],
+                                                           subgraphs=True):
                     if mode == "custom":  # a photo the Curator just approved
                         emit({"type": "inspiration", "image": chunk["inspiration"]})
-                    elif "input" in chunk and (event := progress(chunk["name"], chunk["input"], settings)):
-                        emit(event)  # a node is starting
+                    elif "input" in chunk:  # a node is starting
+                        if chunk["name"] == "curator":
+                            said_before[chunk["id"]] = len(chunk["input"]["messages"])
+                        if event := progress(chunk["name"], chunk["input"], settings, shopping=bool(namespace)):
+                            emit(event)
+                    elif chunk["id"] in said_before and isinstance(chunk.get("result"), dict):
+                        # Show the Curator's reply now instead of when the whole request ends.
+                        for message in chunk["result"].get("messages", [])[said_before.pop(chunk["id"]):]:
+                            if message.role == "curator":
+                                emit({"type": "message", "role": "curator", "text": message.text})
                 snapshot = graph.get_state(config)
                 if snapshot.interrupts:
                     pending = snapshot.interrupts[0]

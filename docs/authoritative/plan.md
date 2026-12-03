@@ -99,6 +99,7 @@ Rules for anyone changing the code:
 - Starts from the user's photos and/or text description.
 - Searches the web for images with Serper. Every query asks for **aesthetic clothing outfit** pictures, in the Curator's prompt and enforced in code. Pinterest, Instagram, TikTok, and Facebook results are skipped (Pinterest's guidelines prohibit unauthorized data extraction, and the others blocked their full-size images). Images are not saved to disk.
 - If the user has not said menswear, womenswear, or either, the Curator asks once before the first search and puts the answer in the query.
+- Plain `http://` image links are requested over `https://`, since the model only downloads https images.
 - A photo whose site refuses access (for example in `robots.txt`) is skipped, with no other copy viewed in its place. It does not count as a view.
 - Declines any photo whose main garments conflict with a stated preference.
 - Views up to **12** new images per search, **once each**, and stops when the board is full. Approved images get a heavily detailed text description and appear on the **inspiration board** one by one as they are approved; the rest are discarded and not viewed again.
@@ -261,6 +262,7 @@ Agents are passed to `build_graph` as `Agents(curator, shopper, critic)`. The co
 | Setting | Default |
 |---|---|
 | Images viewed per search | 12 |
+| Inspiration searches per user message | 2 |
 | Liked styles cap | 20 |
 | Inspiration board size | 6 |
 | Eviction policy | Oldest first |
@@ -295,7 +297,7 @@ The offline mode exists so evaluation runs are repeatable. Dataset and catalog c
 ## 11. Web UI screens
 
 1. **First message:** one chat box, with optional photo attachments.
-2. **Chat:** one screen with the conversation, the inspiration board to the right of the chat (3 across, 2 down; photos appear as the Curator approves them; hover shows an X that removes the photo), **Send** and **Go shopping** buttons, the cart (product photos, keep / remove), checkout links. While any agent works, a loading spinner shows which agent is running right now and what it is doing (Curator, Shopper, Critic, or store cart sync). The label switches as agents hand off, and the spinner disappears only when the whole request has finished. While shopping it also shows the try count and how many items are in the cart (for example "Try 4 of 15 · 1 item in the cart"). Every shopping trip ends with a chat message saying why it stopped, what is in the cart, and what is still missing; if the Curator writes none, the code writes it.
+2. **Chat:** one screen with the conversation, the inspiration board to the right of the chat (3 across, 2 down; photos appear as the Curator approves them; hover shows an X that removes the photo), **Send** and **Go shopping** buttons, the cart (product photos, keep / remove), checkout links. While any agent works, a loading spinner shows which agent is running right now and what it is doing (Curator, Shopper, Critic, or store cart sync). The label switches as agents hand off, and the spinner disappears only when the whole request has finished. While shopping it also shows the try count and how many items are in the cart (for example "Try 4 of 15 · 1 item in the cart"). The Curator's replies appear in the chat as soon as they are written, and the user's own message appears as soon as it is sent. The Curator writes a message when it replies or just before a long action, and does not repeat itself within one turn; it runs at most 2 inspiration searches per user message. Every shopping trip ends with a chat message saying why it stopped, what is in the cart, and what is still missing; if the Curator writes none, the code writes it.
 3. **Finished:** end of session.
 
 ---

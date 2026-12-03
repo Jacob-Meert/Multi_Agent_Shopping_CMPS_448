@@ -12,7 +12,7 @@ from langgraph.types import interrupt
 from pydantic import ValidationError
 
 from fashion.agents.base import Agents
-from fashion.core.config import BOARD_SIZE, INSPIRATION_VIEW_LIMIT, LIKED_LIMIT, Settings
+from fashion.core.config import BOARD_SIZE, INSPIRATION_VIEW_LIMIT, LIKED_LIMIT, SEARCHES_PER_MESSAGE, Settings
 from fashion.models.base import ModelSession, ModelUsage, MultimodalModel
 from fashion.pipeline.carts import sync_carts
 from fashion.pipeline.nodes import with_model
@@ -123,6 +123,9 @@ def _action_issue(state: FashionState, action) -> str | None:
     """Reject actions the state cannot support. The Curator sees the reason and can recover."""
     if isinstance(action, SearchInspiration) and len(state["board"]) >= BOARD_SIZE:
         return "The board is full. Remove a photo with its X to make room."
+    if isinstance(action, SearchInspiration) and _searches_since_user(state) >= SEARCHES_PER_MESSAGE:
+        return (f"You already searched {SEARCHES_PER_MESSAGE} times for this message. Reply with what is on the "
+                "board; the user can ask for more.")
     if isinstance(action, RemoveImages) and max(action.numbers) > len(state["board"]):
         return "Use the numbers of the photos on the board."
     if isinstance(action, RemoveItems):
@@ -134,6 +137,15 @@ def _action_issue(state: FashionState, action) -> str | None:
     if isinstance(action, Shop) and not action.items and not missing_categories(state["categories"], state["cart"]):
         return "There is nothing left to find. Ask the user what to look for."
     return None
+
+
+def _searches_since_user(state: FashionState) -> int:
+    count = 0
+    for message in reversed(state["messages"]):
+        if message.role == "user":
+            break
+        count += message.role == "tool" and message.text.startswith("search_inspiration")
+    return count
 
 
 def _is_remaining_budget(state: FashionState, budget) -> bool:

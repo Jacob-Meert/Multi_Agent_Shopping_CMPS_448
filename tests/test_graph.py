@@ -11,9 +11,9 @@ from fashion.agents.base import Agents
 from fashion.agents.shopper import ShopperTurn
 from fashion.core.config import Settings
 from fashion.demo import MockImageSearch, MockModel, mock_catalog
-from fashion.pipeline.graph import build_graph, session_config
+from fashion.pipeline.graph import _action_issue, build_graph, session_config
 from fashion.models.base import ModelError
-from fashion.core.schemas import CriticDecision, CuratorTurn, InspirationImage, Proposal, StyleProfile, StyleReference, Verification
+from fashion.core.schemas import CriticDecision, CuratorTurn, InspirationImage, Message, Proposal, SearchInspiration, StyleProfile, StyleReference, Verification
 from fashion.providers.carts import CartToolError, SimulatedCartTool
 from fashion.core.rules import cart_total
 from fashion.core.state import style_from
@@ -556,3 +556,12 @@ def test_the_button_alone_shops_again_and_removed_photos_alone_refine_the_search
     assert len(chat.cart_ids) == 1
     chat.say(style_confirmed=True)  # refills the open request
     assert len(chat.cart_ids) == 2 and removed not in chat.cart_ids
+
+
+def test_inspiration_searches_are_capped_per_user_message():
+    search = SearchInspiration(type="search_inspiration", query="olive workwear aesthetic clothing outfit")
+    said = [Message(role="user", text="more"), Message(role="tool", text="search_inspiration: added 0")]
+    assert _action_issue({"board": [], "messages": said}, search) is None
+    twice = said + [Message(role="tool", text="search_inspiration: added 1")]
+    assert "already searched 2 times" in _action_issue({"board": [], "messages": twice}, search)
+    assert _action_issue({"board": [], "messages": twice + [Message(role="user", text="again")]}, search) is None
