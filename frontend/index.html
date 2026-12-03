@@ -79,7 +79,7 @@
     .chat { display: grid; gap: .5rem; margin-bottom: 1.25rem; }
     .bubble { margin: 0; padding: .55rem .8rem; border-radius: .55rem; background: #e8ebdf; justify-self: start; max-width: 85%; }
     .bubble.user { background: var(--accent); color: white; justify-self: end; }
-    #status, #error { grid-column: 1 / -1; margin-bottom: 0; }
+    .cart { margin-top: 1.75rem; }
     main:has(#board[hidden]) { max-width: 58.5rem; grid-template-columns: minmax(0, 1fr); }
     #board { position: sticky; top: 1rem; }
     .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
@@ -107,9 +107,10 @@
 <body>
   <header><strong>Style &amp; Cart</strong><small>CMPSC 448 mock demo</small></header>
   <main>
-    <div id="status" role="status" aria-live="polite"></div>
-    <div id="error" role="alert"></div>
-    <section id="screen"></section>
+    <section id="screen">
+      <div id="status" role="status" aria-live="polite"></div>
+      <div id="error" role="alert"></div>
+    </section>
     <aside id="board" aria-label="Inspiration board" hidden></aside>
   </main>
 </body>

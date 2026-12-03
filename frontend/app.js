@@ -175,7 +175,7 @@ function renderIntake() {
       errorLine.textContent = error.message;
     }
   });
-  screen.append(form);
+  screen.append(statusLine, errorLine, form);
 }
 
 function cartGrid(cart, options = false) {
@@ -202,7 +202,7 @@ function cartGrid(cart, options = false) {
 function renderPrompt(prompt) {
   if (prompt.kind === "finished") {
     heading("Session finished", prompt.message);
-    screen.append(button("Start over", renderIntake));
+    screen.append(statusLine, errorLine, button("Start over", renderIntake));
     return;
   }
   boardImages = prompt.images.filter(photo => !removedImages.has(photo.image_url));
@@ -219,27 +219,30 @@ function renderPrompt(prompt) {
   for (const { role, text } of prompt.messages) log.append(element("p", text, { class: "bubble " + role }));
   screen.append(log);
 
-  const form = element("form");
+  // Chat, then the spinner and errors, then the message box, then the cart, so the box stays next to the
+  // conversation however long the cart gets.
+  const cart = element("section", "", { class: "cart", "aria-label": "Cart" });
   const { grid, choices } = cartGrid(prompt.cart, true);
-  form.append(element("h2", "Cart"), grid, element("p", "Cart total " + currency.format(prompt.total) +
+  cart.append(element("h2", "Cart"), grid, element("p", "Cart total " + currency.format(prompt.total) +
     (prompt.budget ? " of " + currency.format(prompt.budget) : "") + ", before shipping and tax", { class: "total" }));
-  if (prompt.unsynced_stores.length) form.append(element("p",
+  if (prompt.unsynced_stores.length) cart.append(element("p",
     "Not yet matched at " + prompt.unsynced_stores.join(", ") + ". It will be retried.", { class: "note" }));
   const missing = Object.entries(prompt.missing_categories);
-  if (missing.length) form.append(element("p", "Still requested · " +
+  if (missing.length) cart.append(element("p", "Still requested · " +
     missing.map(([category, count]) => count + " " + category).join(", "), { class: "note" }));
   if (prompt.checkout) {
     const links = element("div", "", { class: "actions" });
-    if (prompt.checkout.simulated) form.append(element("p", "Checkout links are simulated.", { class: "note" }));
+    if (prompt.checkout.simulated) cart.append(element("p", "Checkout links are simulated.", { class: "note" }));
     for (const [retailer, url] of Object.entries(prompt.checkout.checkout_links)) {
       if (!/^(https?:\/\/|\/demo-checkout\?)/i.test(url)) continue;
       links.append(element("a", retailer + " checkout", { href: url, class: "button", target: "_blank", rel: "noopener" }));
     }
-    form.append(links);
-    for (const warning of prompt.checkout.warnings) form.append(element("p", warning, { class: "note" }));
-    if (prompt.checkout.unavailable_retailers.length) form.append(element("p",
+    cart.append(links);
+    for (const warning of prompt.checkout.warnings) cart.append(element("p", warning, { class: "note" }));
+    if (prompt.checkout.unavailable_retailers.length) cart.append(element("p",
       "Checkout failed for " + prompt.checkout.unavailable_retailers.join(", ") + ". You can retry."));
   }
+  const form = element("form");
   const text = element("textarea", "", { rows: 2, placeholder: "Message your curator" });
   form.append(labelled("Message", text));
   const send = (message, confirmed = false) => resume({
@@ -256,7 +259,7 @@ function renderPrompt(prompt) {
   text.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); form.requestSubmit(); }
   });
-  screen.append(form);
+  screen.append(statusLine, errorLine, form, cart);
 }
 
 function resume(answer) {
