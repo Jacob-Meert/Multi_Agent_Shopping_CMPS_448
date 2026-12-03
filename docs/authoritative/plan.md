@@ -28,7 +28,7 @@ The user sees one unified cart and never has to visit sites one by one.
 ## 2. Scope and simplifications
 
 - **Sizing:** letter sizes only (S, M, L, etc.). No length or numeric measurements for any clothing.
-- **Payment:** the system never pays. The Style Curator loads retailer carts and returns checkout links.
+- **Payment:** the system never pays. The Style Curator loads retailer carts and returns checkout links. Tracking what the user later buys is out of scope: the cart and its checkout links are the end result.
 - **Persistence:** none. Chats are not persistent.
   - Each page load starts a new chat. The session ID lives only in the page's JavaScript memory (no cookies, `localStorage`, or URL), so reloading or closing the tab ends the chat, and it cannot be reopened or listed.
   - The server holds session state in LangGraph's in-memory checkpointer (`InMemorySaver`, `fashion/pipeline/graph.py`) while it runs. Restarting the server clears every session.
@@ -36,7 +36,7 @@ The user sees one unified cart and never has to visit sites one by one.
 - **Model:** all three agents use the **same multimodal model**. They differ only in prompt, context, and tools. Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API, for the entire repository. The ID is fixed in `fashion/models/claude.py` and is not configurable.
 - **Framework:** LangGraph.
 - **Input:** one chat box. No form fields.
-- **UI:** web UI (specific library **TBD**).
+- **UI:** plain HTML, CSS, and JavaScript in `frontend/`, with no framework or build step.
 
 ---
 
@@ -141,7 +141,7 @@ Rules for anyone changing the code:
 - Approve: the item goes into the cart. This is the **only** way an item enters the cart, enforced in code. The Shopper has no cart access.
 - Reject: the item is dropped and a short reason goes back to the Shopper.
 - Answers at most one appeal per item. Its decision is final.
-- **Budget trim:** if the Style Curator reports the cart is over budget, the Critic decides which items to remove. This happens silently. The user is not shown the trimmed items.
+- **Budget trim:** if the Style Curator reports the cart is over budget, the Critic decides which items to remove. The Curator then presents the smaller cart and tells the user which items were removed to fit the budget.
 
 ---
 
@@ -186,7 +186,7 @@ flowchart TD
      - the Shopper has made **5** attempts this trip (`MAX_PROPOSALS_PER_TRIP`). Live search keeps surfacing new products, and each rejected item costs about four model calls, so without a cap a strict Critic could keep a trip running for hundreds of calls. The Curator then says how many items were tried and what is still missing, and offers to keep looking
    - There are no time or token cutoffs. Every proposal is added to the cart, declined, or rejected, and declined or rejected items are not proposed again.
    - Control always returns to the Curator, which presents the cart. Shopping again keeps the cart and rejections.
-4. **Purchase.** Curator drops items with bad specs (silently), sends over-budget carts to the Critic for silent trimming, loads per-retailer carts, and returns checkout links or reports a failure. The conversation then continues, so the user can retry or keep shopping.
+4. **Purchase.** Curator drops items with bad specs (silently), sends over-budget carts to the Critic for trimming (and tells the user what was removed), loads per-retailer carts, and returns checkout links or reports a failure. The conversation then continues, so the user can retry or keep shopping.
 5. **Finish.** The session ends when the user says they are done.
 
 ---
@@ -455,6 +455,4 @@ token usage, and API costs.
 
 ## 13. Open items
 
-- Web UI library
 - Offline dataset and catalog (Jason)
-- Whether already purchased items should leave the cart (the system cannot see payment, so the user would have to report it)

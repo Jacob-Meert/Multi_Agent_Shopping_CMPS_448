@@ -12,11 +12,11 @@ All installs stay local to the repo:
 
 - **Python:** a `.venv/` at the repo root. Create it with `python3 -m venv .venv`, activate with `source .venv/bin/activate`, then `pip install -r requirements.txt`. Install packages only with the venv active.
 - **Every new Python package** goes into `requirements.txt` in the same change that first imports it, with a version bound (`pkg>=x.y,<z`, matching the existing entries).
-- **Node (frontend):** `npm install` inside `frontend/`; `frontend/package.json` and the lockfile are committed, `frontend/node_modules/` stays local.
+- **Frontend:** plain HTML, CSS, and JavaScript in `frontend/`, with nothing to install or build.
 
 ## Git hygiene
 
-`.gitignore` covers secrets, venvs, `node_modules/`, frontend build output, caches, OS files, and run output. When a new tool creates new local files (caches, databases, logs, build output), add its pattern to `.gitignore` in the same change. API keys live in `.env`, never in code; document each required variable in `.env.example`.
+`.gitignore` covers secrets, venvs, caches, OS files, and run output. When a new tool creates new local files (caches, databases, logs, build output), add its pattern to `.gitignore` in the same change. API keys live in `.env`, never in code; document each required variable in `.env.example`.
 
 ## Layout
 

@@ -126,7 +126,7 @@ Both `POST` endpoints stream newline-delimited JSON (`application/x-ndjson`): `p
 
 **Run it.** Start the server (`python -m fashion.api.server --mock`) and open http://127.0.0.1:8000. Edit the files in `frontend/` and refresh; there is nothing to rebuild.
 
-**Adding a framework later.** The UI library is still undecided (see the plan). If the team picks one (React, Svelte, ...), it lives entirely inside `frontend/`: `package.json` and the lockfile at `frontend/`, dependencies in `frontend/node_modules/` (git-ignored), build output in `frontend/dist/` (git-ignored). Point `WEB` in `fashion/api/server.py` at the build output, and keep using the same `/api/start` and `/api/resume` contract.
+**Adding a framework later.** The UI is plain HTML, CSS, and JavaScript with no build step. If the team ever adds a framework (React, Svelte, ...), it lives entirely inside `frontend/`: `package.json` and the lockfile at `frontend/`, dependencies in `frontend/node_modules/` (git-ignored), build output in `frontend/dist/` (git-ignored). Point `WEB` in `fashion/api/server.py` at the build output, and keep using the same `/api/start` and `/api/resume` contract.
 
 ## Mock catalog
 
