@@ -3,7 +3,7 @@ from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from threading import Thread
 
-from fashion.api.server import ACTIVITIES, make_handler
+from fashion.api.server import ACTIVITIES, make_handler, progress
 from fashion.core.config import Settings
 from fashion.demo import build_demo_graph
 
@@ -71,3 +71,13 @@ def test_every_progress_label_names_a_real_graph_node():
     graph = build_demo_graph(Settings()).get_graph(xray=1)
     nodes = {name.split(":")[-1] for name in graph.nodes}
     assert set(ACTIVITIES) <= nodes
+
+
+def test_shopping_progress_shows_the_try_count_and_cart_size():
+    settings = Settings(max_proposals_per_trip=15)
+    event = progress("shopper_propose", {"proposed_count": 3, "cart": [object()]}, settings)
+    assert event["agent"] == "Shopper"
+    assert event["message"].startswith("Try 4 of 15 · 1 item in the cart · searching")
+    assert progress("critic_judge", {"proposed_count": 4, "cart": []}, settings)["message"].startswith("Try 4 of 15 · 0 items")
+    assert progress("curator", {}, settings)["message"] == "Deciding what to do next…"
+    assert progress("reply", {}, settings) is None

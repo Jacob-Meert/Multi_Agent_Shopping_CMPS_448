@@ -295,7 +295,7 @@ The offline mode exists so evaluation runs are repeatable. Dataset and catalog c
 ## 11. Web UI screens
 
 1. **First message:** one chat box, with optional photo attachments.
-2. **Chat:** one screen with the conversation, the inspiration board to the right of the chat (3 across, 2 down; photos appear as the Curator approves them; hover shows an X that removes the photo), **Send** and **Go shopping** buttons, the cart (product photos, keep / remove), checkout links. While any agent works, a loading spinner shows which agent is running right now and what it is doing (Curator, Shopper, Critic, or store cart sync). The label switches as agents hand off, and the spinner disappears only when the whole request has finished.
+2. **Chat:** one screen with the conversation, the inspiration board to the right of the chat (3 across, 2 down; photos appear as the Curator approves them; hover shows an X that removes the photo), **Send** and **Go shopping** buttons, the cart (product photos, keep / remove), checkout links. While any agent works, a loading spinner shows which agent is running right now and what it is doing (Curator, Shopper, Critic, or store cart sync). The label switches as agents hand off, and the spinner disappears only when the whole request has finished. While shopping it also shows the try count and how many items are in the cart (for example "Try 4 of 15 · 1 item in the cart"). Every shopping trip ends with a chat message saying why it stopped, what is in the cart, and what is still missing; if the Curator writes none, the code writes it.
 3. **Finished:** end of session.
 
 ---

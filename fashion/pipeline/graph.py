@@ -63,6 +63,29 @@ def _intake_from(state: FashionState) -> UserInput:
                      size=state.get("size"), request=state.get("request", ""))
 
 
+STOP_REASONS = {
+    "categories_filled": "Everything you asked for is in your cart.",
+    "attempts_used": "I tried {tries} items this trip, the limit for one trip.",
+    "budget_full": "The remaining budget can't fit another item.",
+    "no_match": "The Shopper couldn't find anything else that fits your style.",
+    "catalog_exhausted": "There are no more matching products in your size.",
+    "search_failed": "The product search failed.",
+}
+
+
+def shopping_summary(state: FashionState) -> str:
+    """What the user reads when a trip ends and the Curator wrote nothing, so a finished trip is never silent."""
+    reason = STOP_REASONS.get(state["stop_reason"] or "", "Shopping stopped.").format(tries=state["proposed_count"])
+    names = ", ".join(f"{item.product.name} (${item.product.price})" for item in state["cart"])
+    text = f"Shopping finished. {reason} " + (f"Your cart has {names}, totaling ${cart_total(state['cart'])}."
+                                               if names else "Nothing has been added to your cart yet.")
+    missing = missing_categories(state["categories"], state["cart"])
+    if missing:
+        text += (" Still looking for " + ", ".join(f"{count} {category}" for category, count in missing.items())
+                 + '. Say "keep going" to search more, or tell me what to change.')
+    return text
+
+
 def _say(state: FashionState, role: str, text: str) -> list[Message]:
     return state["messages"] + ([Message(role=role, text=text)] if text.strip() else [])
 
@@ -175,7 +198,11 @@ def build_graph(
         if issue:
             return {"action": None, "curator_steps": steps,
                     "messages": _say(state, "tool", f"{turn.action.type} failed: {issue}")}
-        return {"action": turn.action, "curator_steps": steps, "messages": _say(state, "curator", turn.message)}
+        message = turn.message
+        last = state["messages"][-1] if state["messages"] else None
+        if turn.action.type == "reply" and not message.strip() and last and last.text.startswith("shop:"):
+            message = shopping_summary(state)
+        return {"action": turn.action, "curator_steps": steps, "messages": _say(state, "curator", message)}
 
     def reply(state: FashionState) -> FashionState:
         payload = _chat_payload(state)

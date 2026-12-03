@@ -226,6 +226,30 @@ def test_proposal_cap_ends_a_trip_and_keep_going_continues_it():
     assert chat.prompt["stop_reason"] == "attempts_used"
 
 
+def test_a_finished_trip_is_never_silent_even_if_the_curator_says_nothing():
+    base = Agents().curator
+
+    class Quiet:
+        rewrite_profile = staticmethod(base.rewrite_profile)
+        search_images = staticmethod(base.search_images)
+
+        def take_turn(self, model, style, context):
+            turn = base.take_turn(model, style, context)
+            return turn.model_copy(update={"message": ""}) if context["messages"][-1]["text"].startswith("shop:") else turn
+
+    def propose(model, tool, style, constraints, cart, excluded, reason):
+        product = next((p for p in tool.products.values() if p.id not in excluded and p.category == "top"), None)
+        return ShopperTurn(proposal=Proposal(product=product, rationale="x"))
+
+    eager = SimpleNamespace(propose=propose, consider_appeal=lambda *args: None)
+    harsh = SimpleNamespace(judge=lambda *args: CriticDecision(approved=False, reason="No"), trim=critic.trim)
+    chat = Chat(agents=Agents(curator=Quiet(), shopper=eager, critic=harsh), settings=Settings(max_proposals_per_trip=3))
+    chat.say("Go shopping")
+    text = chat.prompt["messages"][-1]["text"]
+    assert chat.prompt["messages"][-1]["role"] == "curator"
+    assert "I tried 3 items this trip" in text and "Nothing has been added" in text and "keep going" in text
+
+
 def test_proposal_cap_must_be_positive():
     with pytest.raises(ValueError, match="MAX_PROPOSALS_PER_TRIP"):
         Settings(max_proposals_per_trip=0)

@@ -43,6 +43,20 @@ ACTIVITIES = {
     "sync_store_carts": ("Store carts", "Syncing store carts…"),
     "purchase": ("Curator", "Verifying your cart and preparing checkout links…"),
 }
+SHOPPING_STEPS = {"shopper_propose", "critic_judge", "shopper_appeal", "critic_appeal"}
+
+
+def progress(node: str, state: dict, settings: Settings) -> dict | None:
+    """The spinner label for a node that is starting, with the try count and cart size while shopping."""
+    if node not in ACTIVITIES:
+        return None
+    agent, message = ACTIVITIES[node]
+    if node in SHOPPING_STEPS and isinstance(state, dict) and "proposed_count" in state:
+        attempt = state["proposed_count"] + (node == "shopper_propose")
+        items = len(state.get("cart", []))
+        message = (f"Try {attempt} of {settings.max_proposals_per_trip} · {items} item{'s' * (items != 1)} "
+                   f"in the cart · {message[0].lower()}{message[1:]}")
+    return {"type": "progress", "agent": agent, "message": message}
 
 
 def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
@@ -94,9 +108,8 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
                 for _, mode, chunk in graph.stream(data, config, stream_mode=["tasks", "custom"], subgraphs=True):
                     if mode == "custom":  # a photo the Curator just approved
                         emit({"type": "inspiration", "image": chunk["inspiration"]})
-                    elif "input" in chunk and chunk["name"] in ACTIVITIES:  # a node is starting
-                        agent, message = ACTIVITIES[chunk["name"]]
-                        emit({"type": "progress", "agent": agent, "message": message})
+                    elif "input" in chunk and (event := progress(chunk["name"], chunk["input"], settings)):
+                        emit(event)  # a node is starting
                 snapshot = graph.get_state(config)
                 if snapshot.interrupts:
                     pending = snapshot.interrupts[0]
