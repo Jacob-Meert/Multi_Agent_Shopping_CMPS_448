@@ -22,6 +22,11 @@ class ProductQuery:
     max_price: Decimal | None = None
     exclude_ids: frozenset[str] = frozenset()
     limit: int = 8
+    # Live-store filters, from the vocabulary in shop_keywords.txt. The offline catalog ignores them.
+    store_category: str | None = None  # narrower than category, e.g. t-shirt for a shirt slot
+    colors: tuple[str, ...] = ()
+    genders: tuple[str, ...] = ()
+    intent: str = ""  # the user's request in their own words, used by the store for ranking
 
 
 class ProductSearchTool(Protocol):

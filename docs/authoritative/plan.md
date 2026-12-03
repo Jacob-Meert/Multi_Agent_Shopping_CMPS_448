@@ -28,7 +28,7 @@ The user sees one unified cart and never has to visit sites one by one.
 ## 2. Scope and simplifications
 
 - **Sizing:** letter sizes only (S, M, L, etc.). No length or numeric measurements for any clothing.
-- **Payment:** the system never pays. The Style Curator loads retailer carts and returns checkout links.
+- **Payment:** the system never pays. The Style Curator loads retailer carts and returns checkout links. Tracking what the user later buys is out of scope: the cart and its checkout links are the end result.
 - **Persistence:** none. Chats are not persistent.
   - Each page load starts a new chat. The session ID lives only in the page's JavaScript memory (no cookies, `localStorage`, or URL), so reloading or closing the tab ends the chat, and it cannot be reopened or listed.
   - The server holds session state in LangGraph's in-memory checkpointer (`InMemorySaver`, `fashion/pipeline/graph.py`) while it runs. Restarting the server clears every session.
@@ -36,7 +36,7 @@ The user sees one unified cart and never has to visit sites one by one.
 - **Model:** all three agents use the **same multimodal model**. They differ only in prompt, context, and tools. Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API, for the entire repository. The ID is fixed in `fashion/models/claude.py` and is not configurable.
 - **Framework:** LangGraph.
 - **Input:** one chat box. No form fields.
-- **UI:** web UI (specific library **TBD**).
+- **UI:** plain HTML, CSS, and JavaScript in `frontend/`, with no framework or build step.
 
 ---
 
@@ -100,6 +100,7 @@ Rules for anyone changing the code:
 - Searches the web for images with Serper. Every query asks for **aesthetic clothing outfit** pictures, in the Curator's prompt and enforced in code. Pinterest, Instagram, TikTok, and Facebook results are skipped (Pinterest's guidelines prohibit unauthorized data extraction, and the others blocked their full-size images). Images are not saved to disk.
 - If the user has not said menswear, womenswear, or either, the Curator asks once before the first search and puts the answer in the query.
 - Plain `http://` image links are requested over `https://`, since the model only downloads https images.
+- The app downloads each web photo itself, the way a browser would, and sends the model the bytes; many sites refuse the model API's own image fetcher. Only public `https://` addresses are downloaded, up to the model's per-image size limit. A failed download falls back to sending the link.
 - A photo whose site refuses access (for example in `robots.txt`) is skipped, with no other copy viewed in its place. It does not count as a view.
 - Declines any photo whose main garments conflict with a stated preference.
 - Views up to **12** new images per search, **once each**, and stops when the board is full. Approved images get a heavily detailed text description and appear on the **inspiration board** one by one as they are approved; the rest are discarded and not viewed again.
@@ -129,7 +130,7 @@ Rules for anyone changing the code:
 **Job:** find candidate products and propose them to the Critic one at a time.
 
 - Prompted to be **loose**. Proposes items that plausibly fit, including ones that stretch the style a bit.
-- Sees the same style inputs as the Critic (taste profile, liked style descriptions) plus the constraints. Writes a short search query from few-shot examples. Reads **listing text only** to find a promising item, then views that item's main photo **once** and writes its own description. It can **decline the item after viewing**. No one views the photo again until the user does. Its looser behavior comes **only from its prompt**.
+- Sees the same style inputs as the Critic (taste profile, liked style descriptions) plus the constraints. Writes a short search query from few-shot examples, and picks search filters only from the store vocabulary in `fashion/providers/shop_keywords.txt`: a narrower store category inside the requested one (for example t-shirt for a shirt), the colors the user asked for, and Male / Female / Unisex for menswear or womenswear. Code drops any pick that is not in the file, or a store category outside the requested one. The user's request in their own words goes with the search for ranking. Reads **listing text only** to find a promising item, then views that item's main photo **once** and writes its own description. It can **decline the item after viewing**. No one views the photo again until the user does. Its looser behavior comes **only from its prompt**.
 - On rejection it gets **the reason only**. The rejected item is dropped and must not be proposed again.
 - **Appeal:** for a given item the Shopper may send **one** message to argue the Critic is wrong. It should only appeal when it believes the item is an exceptionally good fit and the Critic is making a big mistake. The Critic's answer to the appeal is final.
 
@@ -140,7 +141,7 @@ Rules for anyone changing the code:
 - Approve: the item goes into the cart. This is the **only** way an item enters the cart, enforced in code. The Shopper has no cart access.
 - Reject: the item is dropped and a short reason goes back to the Shopper.
 - Answers at most one appeal per item. Its decision is final.
-- **Budget trim:** if the Style Curator reports the cart is over budget, the Critic decides which items to remove. This happens silently. The user is not shown the trimmed items.
+- **Budget trim:** if the Style Curator reports the cart is over budget, the Critic decides which items to remove. The Curator then presents the smaller cart and tells the user which items were removed to fit the budget.
 
 ---
 
@@ -182,10 +183,10 @@ flowchart TD
    - **Stops when any of these is true:**
      - every requested category is filled
      - the remaining budget cannot fit another item, or no matching products remain
-     - the Shopper has made **15** attempts this trip (`MAX_PROPOSALS_PER_TRIP`). Live search keeps surfacing new products, and each rejected item costs about four model calls, so without a cap a strict Critic could keep a trip running for hundreds of calls. The Curator then says how many items were tried and what is still missing, and offers to keep looking
+     - the Shopper has made **5** attempts this trip (`MAX_PROPOSALS_PER_TRIP`). Live search keeps surfacing new products, and each rejected item costs about four model calls, so without a cap a strict Critic could keep a trip running for hundreds of calls. The Curator then says how many items were tried and what is still missing, and offers to keep looking
    - There are no time or token cutoffs. Every proposal is added to the cart, declined, or rejected, and declined or rejected items are not proposed again.
    - Control always returns to the Curator, which presents the cart. Shopping again keeps the cart and rejections.
-4. **Purchase.** Curator drops items with bad specs (silently), sends over-budget carts to the Critic for silent trimming, loads per-retailer carts, and returns checkout links or reports a failure. The conversation then continues, so the user can retry or keep shopping.
+4. **Purchase.** Curator drops items with bad specs (silently), sends over-budget carts to the Critic for trimming (and tells the user what was removed), loads per-retailer carts, and returns checkout links or reports a failure. The conversation then continues, so the user can retry or keep shopping.
 5. **Finish.** The session ends when the user says they are done.
 
 ---
@@ -225,7 +226,7 @@ Tools are listed by their names in the code. External tools are interfaces in `f
 ### Shopper
 | Tool | What it must do | Implementations |
 |---|---|---|
-| `ProductSearchTool.search` (`fashion/providers/products.py`) | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | Live: `ShopMCPTool`, Shop MCP `search_catalog`, using only: query, category (when it maps to a Shopify category), maximum price (remaining budget), and size. US and USD. Offline: `CatalogProductSearch` (mock catalog and the fixed evaluation catalog) |
+| `ProductSearchTool.search` (`fashion/providers/products.py`) | Search products by text (category, style keywords) and return name, price, available sizes, image URL, product URL, retailer | Live: `ShopMCPTool`, Shop MCP `search_catalog`, using only: query, category (when it maps to a Shopify category in `shop_keywords.txt`), maximum price (remaining budget), and the Size, Color, and Target gender filters, plus the user's request as the search intent. US and USD. The store ignores unknown values without a warning ("Navy Blue" returns unrelated items, "Men" returns nothing), so `shop_keywords.txt` lists only Shopify taxonomy values. Offline: `CatalogProductSearch` (mock catalog and the fixed evaluation catalog) |
 | `ProductSearchTool.get_product_details` (`fashion/providers/products.py`) | Fetch full details for one product (all images, size availability, current price) | Same implementations as `ProductSearchTool.search` |
 | `view_product` (`fashion/models/vision.py`) | View a promising product's main photo once and return a detailed `appearance` description, which the Critic, appeals, and trimming reuse | The shared model |
 
@@ -267,7 +268,7 @@ Agents are passed to `build_graph` as `Agents(curator, shopper, critic)`. The co
 | Inspiration board size | 6 |
 | Eviction policy | Oldest first |
 | Appeals per item | 1 |
-| Shopper attempts per shopping trip (`MAX_PROPOSALS_PER_TRIP`) | 15 (tune once the real model runs) |
+| Shopper attempts per shopping trip (`MAX_PROPOSALS_PER_TRIP`) | 5 (a live try takes about 20 s, so a trip stays under 2 minutes) |
 
 **API keys.** Each teammate sets these in their own `.env` at the repo root. `.env` is git-ignored; never commit, paste, or hardcode a value. `.env.example` lists the names.
 
@@ -297,7 +298,7 @@ The offline mode exists so evaluation runs are repeatable. Dataset and catalog c
 ## 11. Web UI screens
 
 1. **First message:** one chat box, with optional photo attachments.
-2. **Chat:** one screen with the conversation, the inspiration board to the right of the chat (3 across, 2 down; photos appear as the Curator approves them; hover shows an X that removes the photo), **Send** and **Go shopping** buttons, the cart (product photos, keep / remove), checkout links. While any agent works, a loading spinner shows which agent is running right now and what it is doing (Curator, Shopper, Critic, or store cart sync). The label switches as agents hand off, and the spinner disappears only when the whole request has finished. While shopping it also shows the try count and how many items are in the cart (for example "Try 4 of 15 · 1 item in the cart"). The Curator's replies appear in the chat as soon as they are written, and the user's own message appears as soon as it is sent. The Curator writes a message when it replies or just before a long action, and does not repeat itself within one turn; it runs at most 2 inspiration searches per user message. Every shopping trip ends with a chat message saying why it stopped, what is in the cart, and what is still missing; if the Curator writes none, the code writes it.
+2. **Chat:** one screen with the conversation, the inspiration board to the right of the chat (3 across, 2 down; photos appear as the Curator approves them; hover shows an X that removes the photo), **Send** and **Go shopping** buttons, the cart (product photos, keep / remove), checkout links. While any agent works, a loading spinner shows which agent is running right now and what it is doing (Curator, Shopper, Critic, or store cart sync). The label switches as agents hand off, and the spinner disappears only when the whole request has finished. While shopping it also shows the try count and how many items are in the cart (for example "Try 4 of 5 · 1 item in the cart"). Items appear in the cart as the Critic approves them; keep / remove comes back when the trip ends. The Curator's replies appear in the chat as soon as they are written, and the user's own message appears as soon as it is sent. The Curator writes a message when it replies or just before a long action, and does not repeat itself within one turn; it runs at most 2 inspiration searches per user message. Every shopping trip ends with a chat message saying why it stopped, what is in the cart, and what is still missing; if the Curator writes none, the code writes it.
 3. **Finished:** end of session.
 
 ---
@@ -484,6 +485,4 @@ token usage, and API costs.
 
 ## 13. Open items
 
-- Web UI library
 - Offline dataset and catalog (Jason)
-- Whether already purchased items should leave the cart (the system cannot see payment, so the user would have to report it)

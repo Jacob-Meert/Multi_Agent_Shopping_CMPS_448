@@ -15,6 +15,7 @@ from langgraph.types import Command
 
 from fashion.models.claude import MODEL, ClaudeModel
 from fashion.core.config import Settings
+from fashion.core.rules import cart_total
 from fashion.demo import build_demo_graph
 from fashion.providers.serper import SerperImageSearch
 from fashion.providers.shop_mcp import ShopMCPTool
@@ -44,6 +45,18 @@ ACTIVITIES = {
     "purchase": ("Curator", "Verifying your cart and preparing checkout links…"),
 }
 SHOPPING_STEPS = {"shopper_propose", "critic_judge", "shopper_appeal", "critic_appeal"}
+
+
+def cart_event(state: dict, shown: list[str]) -> dict | None:
+    """The cart, when it changed since the page last showed it, so items appear while shopping continues."""
+    if "cart" not in state:
+        return None
+    ids = [item.product.id for item in state["cart"]]
+    if ids == shown:
+        return None
+    shown[:] = ids
+    return {"type": "cart", "cart": [item.model_dump(mode="json") for item in state["cart"]],
+            "total": str(cart_total(state["cart"]))}
 
 
 def progress(node: str, state: dict, settings: Settings, shopping: bool = False) -> dict | None:
@@ -122,6 +135,7 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
 
             emit({"type": "progress", "agent": "Curator", "message": "Reading your message…"})
             said_before: dict[str, int] = {}  # Curator task id -> messages before it ran
+            shown_cart: list[str] = []  # product IDs the page shows while shopping
             try:
                 for namespace, mode, chunk in graph.stream(data, config, stream_mode=["tasks", "custom"],
                                                            subgraphs=True):
@@ -131,6 +145,8 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
                         if chunk["name"] == "curator":
                             said_before[chunk["id"]] = len(chunk["input"]["messages"])
                         if event := progress(chunk["name"], chunk["input"], settings, shopping=bool(namespace)):
+                            emit(event)
+                        if namespace and (event := cart_event(chunk["input"], shown_cart)):
                             emit(event)
                     elif chunk["id"] in said_before and isinstance(chunk.get("result"), dict):
                         # Show the Curator's reply now instead of when the whole request ends.

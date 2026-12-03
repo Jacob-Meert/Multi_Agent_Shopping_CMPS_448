@@ -16,6 +16,7 @@ from pydantic import ValidationError
 
 from fashion.core.schemas import CartItem, Product, RetailerCart, Verification, normalize_size
 from fashion.providers.carts import CartToolError
+from fashion.providers.keywords import VOCABULARY
 from fashion.providers.products import ProductQuery, ProductSearchError
 
 
@@ -24,21 +25,13 @@ PROTOCOL = "2026-07-28"
 CONTEXT = {"address_country": "US", "currency": "USD"}
 IMAGE_WIDTH = "768"
 
-# Shopify taxonomy IDs. A category that is not listed is searched without the filter.
-CATEGORY_IDS = {
-    "top": "aa-1-13", "shirt": "aa-1-13-7", "t-shirt": "aa-1-13-8", "hoodie": "aa-1-13-13",
-    "sweater": "aa-1-13-12", "sweatshirt": "aa-1-13-14", "jacket": "aa-1-10", "coat": "aa-1-10",
-    "outerwear": "aa-1-10", "pants": "aa-1-12", "trousers": "aa-1-12-11", "jeans": "aa-1-12-4",
-    "shorts": "aa-1-14", "skirt": "aa-1-15", "dress": "aa-1-4",
-}
 SIZE_WORDS = {"EXTRA SMALL": "XS", "X-SMALL": "XS", "SMALL": "S", "MEDIUM": "M", "LARGE": "L",
               "EXTRA LARGE": "XL", "X-LARGE": "XL", "ONE SIZE": "OS"}
 
 
 def category_id(category: str) -> str | None:
-    name = category.strip().lower()
-    return next((CATEGORY_IDS[form] for form in (name, name.removesuffix("s"), name.removesuffix("es"))
-                 if form in CATEGORY_IDS), None)
+    """The Shopify category ID for a word in shop_keywords.txt. Unlisted categories are searched unfiltered."""
+    return VOCABULARY.category_id(category)
 
 
 def letter_size(label: str) -> str | None:
@@ -94,18 +87,31 @@ class ShopMCPTool:
 
     def _read(self, name: str, catalog: dict[str, Any]) -> dict[str, Any]:
         try:
-            return self._call(name, {"catalog": {**catalog, "context": CONTEXT}})
+            return self._call(name, {"catalog": {"context": CONTEXT, **catalog}})
         except (httpx.HTTPError, ValueError) as exc:
             raise ProductSearchError(f"{name} failed: {type(exc).__name__}") from exc
 
     @staticmethod
-    def _product(data: dict[str, Any], category: str, size: str | None = None) -> Product | None:
+    def _variant(data: dict[str, Any], size: str | None, words: str) -> dict[str, Any]:
+        """The variant to offer: the requested size first, then a colour named in the title or search words.
+        The first variant was used before, which once offered a white "BAGGY T-SHIRT - BLACK"."""
+        def score(variant: dict[str, Any]) -> int:
+            options = {option["name"].lower(): str(option["label"]) for option in variant.get("options", [])}
+            fits = size is not None and letter_size(options.get("size", "")) == size
+            colour = options.get("color") or options.get("colour") or ""
+            named = bool(colour) and all(part in words for part in re.findall(r"[a-z]+", colour.lower()))
+            return 2 * fits + named
+        variants = data["variants"]
+        return max(variants, key=lambda variant: (score(variant), -variants.index(variant)))
+
+    @staticmethod
+    def _product(data: dict[str, Any], category: str, size: str | None = None, keywords: str = "") -> Product | None:
         """Build a Product for the featured variant. The variant is the product ID, since it is what is bought.
 
         A size-filtered search trusts the filter; purchase verification reads the variant's own label.
         """
         try:
-            variant = data["variants"][0]
+            variant = ShopMCPTool._variant(data, size, f"{data.get('title', '')} {keywords}".lower())
             price = variant["price"]
             if price["currency"] != "USD":
                 return None
@@ -126,19 +132,25 @@ class ShopMCPTool:
 
     def search(self, query: ProductQuery) -> list[Product]:
         filters: dict[str, Any] = {"ships_to": {"country": "US"}}
-        taxonomy = category_id(query.category)
+        taxonomy = category_id(query.store_category or query.category)
         if taxonomy:
             filters["categories"] = [taxonomy]
         if query.max_price is not None:
             filters["price"] = {"max": max(0, int(query.max_price * 100))}
-        if query.size:
-            filters["attributes"] = [{"name": "Size", "values": [query.size]}]
+        attributes = [{"name": "Size", "values": [query.size]}] if query.size else []
+        if query.colors:
+            attributes.append({"name": "Color", "values": list(query.colors)})
+        if query.genders:
+            attributes.append({"name": "Target gender", "values": list(query.genders)})
+        if attributes:
+            filters["attributes"] = attributes
+        context = {**CONTEXT, "intent": query.intent} if query.intent else CONTEXT
         document = self._read("search_catalog", {
-            "query": query.keywords, "filters": filters,
+            "query": query.keywords, "filters": filters, "context": context,
             "pagination": {"limit": min(50, query.limit + len(query.exclude_ids))}})
         found: list[Product] = []
         for data in document.get("products", []):
-            product = self._product(data, query.category, query.size)
+            product = self._product(data, query.category, query.size, " ".join((query.keywords, *query.colors)))
             if product and product.id not in query.exclude_ids:
                 found.append(product)
                 self.categories[product.id] = query.category

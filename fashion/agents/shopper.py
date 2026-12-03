@@ -1,10 +1,13 @@
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
+
+from pydantic import Field
 
 from fashion.models.base import ModelSession, style_text
 from fashion.core.schemas import Appeal, CartItem, Name, Product, Proposal, Record, ShoppingConstraints, StyleProfile
 from fashion.core.rules import candidate_issue, missing_categories, proposal_allowed, remaining_budget, size_available
+from fashion.providers.keywords import VOCABULARY
 from fashion.providers.products import ProductQuery, ProductSearchTool
 
 
@@ -16,19 +19,30 @@ class ProductChoice(Record):
 class SearchQuery(Record):
     category: Name
     query: Name
+    store_category: str | None = None
+    colors: list[str] = Field(default_factory=list)
+    genders: list[str] = Field(default_factory=list)
 
 
 QUERY_PROMPT = (
     "Pick one missing category and write a short store search query for it, the way a shopper would type it. "
-    "Put the user's explicit request first, then one or two traits from their style. Leave out price and size. "
-    "If the latest rejection reason shows the search was off, change the query.\n"
+    "Put the user's explicit request first, then one or two traits from their style. Leave out price, size, "
+    "color, and gender: those go in the filters below. "
+    "If the latest rejection reason shows the search was off, change the query or the filters.\n"
+    "Filters, chosen only from the store lists at the end:\n"
+    "- store_category: a narrower store category inside the missing one when the user asked for a specific kind, "
+    "for example t-shirt for baggy tees in a shirt slot, or button-up for dress shirts. Otherwise null.\n"
+    "- colors: the store colors the user asked for, mapping shades to the nearest one (charcoal -> Gray, "
+    "cream -> White or Beige, olive -> Green). Empty when the user named no color. Several colors mean any of them.\n"
+    "- genders: Male and Unisex for menswear, Female and Unisex for womenswear, empty when the user has not said.\n"
     "Examples:\n"
     "request 'black oversized hoodie, no logo', style minimal streetwear, category hoodie -> "
     "black oversized hoodie plain\n"
     "request none, style neutral vintage workwear, category jacket -> olive canvas chore jacket\n"
     "request 'something for a beach wedding', style coastal, women's, category dress -> women's linen midi dress\n"
     "request none, style dark techwear, category pants -> black tapered cargo pants\n"
-    "request 'like my dad's old jeans', style 90s casual, category jeans -> vintage wash straight leg jeans"
+    "request 'like my dad's old jeans', style 90s casual, category jeans -> vintage wash straight leg jeans\n"
+    + VOCABULARY.prompt_text()
 )
 
 
@@ -61,7 +75,9 @@ def collect_candidates(
     cart: list[CartItem],
     excluded: set[str],
     keywords: str | Mapping[str, str] | None = None,
+    filters: ProductQuery | None = None,
 ) -> tuple[list[Product], str]:
+    """filters carries the Shopper's store category, colors, genders, and intent for the first search only."""
     excluded_ids = frozenset(excluded | {item.product.id for item in cart})
     remaining = remaining_budget(constraints.budget, cart)
     missing = missing_categories(constraints.categories, cart)
@@ -72,6 +88,9 @@ def collect_candidates(
     for category in missing:
         query = ProductQuery(category, keywords.get(category, category), constraints.size, remaining,
                              excluded_ids)
+        if filters is not None:
+            query = replace(query, store_category=filters.store_category, colors=filters.colors,
+                            genders=filters.genders, intent=filters.intent)
         for product in tool.search(query):
             if product.category == category and product.id not in excluded_ids:
                 if not candidate_issue(product, cart, constraints):
@@ -121,7 +140,12 @@ def propose(
         category = search.category.lower()
         if category in context["missing_categories"]:
             only = constraints.model_copy(update={"categories": {category: constraints.categories[category]}})
-            candidates, _ = collect_candidates(tool, style, only, cart, excluded, search.query)
+            store_category = search.store_category if search.store_category and VOCABULARY.narrows(
+                search.store_category, category) else None
+            filters = ProductQuery(category, search.query, constraints.size, store_category=store_category,
+                                   colors=VOCABULARY.colors_from(search.colors),
+                                   genders=VOCABULARY.genders_from(search.genders), intent=constraints.request)
+            candidates, _ = collect_candidates(tool, style, only, cart, excluded, search.query, filters)
     if not candidates:  # a plain search decides whether anything is left
         candidates, stop_reason = collect_candidates(tool, style, constraints, cart, excluded, search_keywords)
     if not candidates:

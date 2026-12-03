@@ -3,7 +3,7 @@ from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from threading import Thread
 
-from fashion.api.server import ACTIVITIES, goodbye, make_handler, progress
+from fashion.api.server import ACTIVITIES, cart_event, goodbye, make_handler, progress
 from fashion.core.schemas import Message
 from fashion.core.config import Settings
 from fashion.demo import build_demo_graph
@@ -100,3 +100,15 @@ def test_the_finished_screen_never_echoes_the_users_message():
     said = [Message(role="curator", text="Here is your cart."), Message(role="user", text="bye!")]
     assert goodbye(said) == "Thanks for shopping! Your session has ended."
     assert goodbye(said + [Message(role="curator", text="Enjoy!")]) == "Enjoy!"
+
+
+def test_the_cart_is_sent_only_when_it_changes():
+    from decimal import Decimal
+    from fashion.core.schemas import CartItem, Product
+    tee = Product(id="tee", name="Tee", description="", category="shirt", price=Decimal("20"), sizes=["L"],
+                  product_url="https://x.test/tee", retailer="X")
+    shown: list[str] = []
+    assert cart_event({"cart": []}, shown) is None and cart_event({"messages": []}, shown) is None
+    event = cart_event({"cart": [CartItem(product=tee, size="L")]}, shown)
+    assert event["type"] == "cart" and event["total"] == "20.00" and event["cart"][0]["product"]["id"] == "tee"
+    assert cart_event({"cart": [CartItem(product=tee, size="L")]}, shown) is None

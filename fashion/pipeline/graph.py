@@ -139,6 +139,17 @@ def _action_issue(state: FashionState, action) -> str | None:
     return None
 
 
+def _recent_rejections(state: FashionState, limit: int = 3) -> list[str]:
+    """The last few distinct reasons the Critic gave, so the Curator can explain an empty trip and adjust."""
+    reasons: list[str] = []
+    for event in reversed(state["interactions"]):
+        if event.event in ("rejected", "appeal_rejected") and event.detail and event.detail not in reasons:
+            reasons.append(event.detail)
+            if len(reasons) == limit:
+                break
+    return reasons
+
+
 def _searches_since_user(state: FashionState) -> int:
     count = 0
     for message in reversed(state["messages"]):
@@ -335,6 +346,9 @@ def build_graph(
             text += (f"Tried {state['proposed_count']} items, the limit for one trip. "
                      f"Still missing: {missing_categories(state['categories'], state['cart'])}. ")
         text += f"The cart has {len(state['cart'])} items totaling ${cart_total(state['cart'])}."
+        reasons = _recent_rejections(state)
+        if reasons:
+            text += " Recent Critic rejection reasons: " + " | ".join(reasons)
         return {"messages": _say(state, "tool", text)}
 
     def purchase(state: FashionState, session: ModelSession) -> FashionState:

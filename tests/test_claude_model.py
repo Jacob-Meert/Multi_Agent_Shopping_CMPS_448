@@ -1,6 +1,8 @@
+import base64
 import json
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from fashion.models.claude import ClaudeModel
@@ -20,11 +22,32 @@ def fake_client(stop_reason="end_turn"):
     return SimpleNamespace(messages=SimpleNamespace(create=create)), calls
 
 
-def ask(client):
-    return ClaudeModel(client=client).generate(
+PNG = b"\x89PNG\r\n\x1a\nrest"
+fetched = []
+
+
+def web(request):
+    fetched.append(str(request.url))
+    if request.url.host == "open.test":
+        return httpx.Response(200, content=PNG, headers={"Content-Type": "application/octet-stream"})
+    return httpx.Response(403)
+
+
+def ask(client, images=None):
+    return ClaudeModel(client=client, http=httpx.Client(transport=httpx.MockTransport(web))).generate(
         task="curator_turn", instructions="Curate", context={"size": "M"},
-        images=[ImageInput("data:image/png;base64,AAAA", "liked"), ImageInput("https://x.test/a.jpg", "denied")],
+        images=images or [ImageInput("data:image/png;base64,AAAA", "liked"), ImageInput("https://x.test/a.jpg", "denied")],
         response_schema=CuratorTurn.model_json_schema())
+
+
+def test_web_images_are_downloaded_and_sent_as_bytes():
+    client, calls = fake_client()
+    fetched.clear()
+    ask(client, [ImageInput("https://open.test/a.jpg", "inspiration"), ImageInput("https://127.0.0.1/a.png", "local")])
+    sources = [block["source"] for block in calls[0]["messages"][0]["content"] if block["type"] == "image"]
+    assert sources[0] == {"type": "base64", "media_type": "image/png", "data": base64.b64encode(PNG).decode()}
+    assert sources[1] == {"type": "url", "url": "https://127.0.0.1/a.png"}  # never fetched from a local address
+    assert fetched == ["https://open.test/a.jpg"]
 
 
 def test_request_images_schema_and_usage():

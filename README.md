@@ -41,6 +41,8 @@ Multi_Agent_Shopping_CMPS_448/
 │   │   ├── images.py          # ImageSearchTool contract
 │   │   ├── carts.py           # VerificationTool / RetailerCartTool contracts + SimulatedCartTool
 │   │   ├── shop_mcp.py        # Shop MCP adapter: live search, verification, checkout links
+│   │   ├── shop_keywords.txt  # live-store vocabulary: category IDs, colors, genders (Shopify taxonomy)
+│   │   ├── keywords.py        # loads shop_keywords.txt and checks the agents' picks against it
 │   │   └── serper.py          # Serper web image search for inspiration
 │   └── api/
 │       └── server.py          # local HTTP server: serves frontend/ and the /api endpoints
@@ -104,7 +106,7 @@ In Git Bash on Windows, activate with `source .venv/Scripts/activate` and run `p
 
 The `.env` file is optional for the demo. With `ANTHROPIC_API_KEY` set, the server uses Claude Haiku 5.5 (paid calls); `--mock` forces the scripted model. Evaluation uses the mock unless run with `--model claude`. Open [the local demo](http://127.0.0.1:8000) and describe your style and what you want in the chat box (photos are optional). Add `--live` for real Shop MCP products and checkout links; no account is needed, and it never pays. With `SERPER_API_KEY` set, `--live` also fills the inspiration board from web image search. The fixture supports the categories `top`, `jacket`, `pants`, and `dress`. Chat with the Curator, X any photo off the inspiration board, then press **Go shopping** to confirm the style and shop, then type "purchase my cart" to see the simulated retailer links. The scripted Curator matches keywords, for example "shop for 2 pants". A different port can be set with `python -m fashion.api.server --port 8001`.
 
-The demo keeps session state in memory. Photos can be PNG, JPEG, WebP, or GIF, up to 7 MB combined. A shopping trip runs until every category is filled, the budget is used up, no matching products remain, or the Shopper has made `MAX_PROPOSALS_PER_TRIP` attempts (15 by default); after the cap, asking to keep going starts another trip with the same cart and rejections. There are no time or token cutoffs. `CURATOR_MAX_STEPS` caps Curator actions per user message at 8 by default. Live adapters should set timeouts on individual requests.
+The demo keeps session state in memory. Photos can be PNG, JPEG, WebP, or GIF, up to 7 MB combined. A shopping trip runs until every category is filled, the budget is used up, no matching products remain, or the Shopper has made `MAX_PROPOSALS_PER_TRIP` attempts (5 by default); after the cap, asking to keep going starts another trip with the same cart and rejections. There are no time or token cutoffs. `CURATOR_MAX_STEPS` caps Curator actions per user message at 8 by default. Live adapters should set timeouts on individual requests.
 
 ## Frontend
 
@@ -128,7 +130,7 @@ Both `POST` endpoints stream newline-delimited JSON (`application/x-ndjson`): `p
 
 **Run it.** Start the server (`python -m fashion.api.server --mock`) and open http://127.0.0.1:8000. Edit the files in `frontend/` and refresh; there is nothing to rebuild.
 
-**Adding a framework later.** The UI library is still undecided (see the plan). If the team picks one (React, Svelte, ...), it lives entirely inside `frontend/`: `package.json` and the lockfile at `frontend/`, dependencies in `frontend/node_modules/` (git-ignored), build output in `frontend/dist/` (git-ignored). Point `WEB` in `fashion/api/server.py` at the build output, and keep using the same `/api/start` and `/api/resume` contract.
+**Adding a framework later.** The UI is plain HTML, CSS, and JavaScript with no build step. If the team ever adds a framework (React, Svelte, ...), it lives entirely inside `frontend/`: `package.json` and the lockfile at `frontend/`, dependencies in `frontend/node_modules/` (git-ignored), build output in `frontend/dist/` (git-ignored). Point `WEB` in `fashion/api/server.py` at the build output, and keep using the same `/api/start` and `/api/resume` contract.
 
 ## Mock catalog
 

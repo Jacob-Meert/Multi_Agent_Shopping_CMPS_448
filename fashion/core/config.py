@@ -15,7 +15,7 @@ SEARCHES_PER_MESSAGE = 2  # inspiration searches per user message, so one messag
 @dataclass(frozen=True)
 class Settings:
     max_curator_steps: int = 8
-    max_proposals_per_trip: int = 15
+    max_proposals_per_trip: int = 5
     input_cost_per_million: float | None = None
     output_cost_per_million: float | None = None
 
@@ -35,7 +35,7 @@ class Settings:
         output_cost = os.getenv("LLM_OUTPUT_COST_PER_MILLION")
         return cls(
             max_curator_steps=int(os.getenv("CURATOR_MAX_STEPS") or "8"),
-            max_proposals_per_trip=int(os.getenv("MAX_PROPOSALS_PER_TRIP") or "15"),
+            max_proposals_per_trip=int(os.getenv("MAX_PROPOSALS_PER_TRIP") or "5"),
             input_cost_per_million=float(input_cost) if input_cost else None,
             output_cost_per_million=float(output_cost) if output_cost else None,
         )
