@@ -174,7 +174,7 @@ flowchart TD
 
 ### Step by step
 1. **Intake.** User sends a first chat message, optionally with photos. The Curator writes the first taste profile.
-2. **Chat.** The Curator chooses one action at a time: search inspiration, remove photos, record a preference, remove items, shop, purchase, finish, or reply. Replying waits for the user. Invalid actions are returned to the Curator as errors, and the number of actions per user message is capped.
+2. **Chat.** The Curator chooses one action at a time: search inspiration, remove photos, record a preference, record a budget or size, remove items, shop, purchase, finish, or reply. Replying waits for the user. The budget is always the total for the whole cart: the Curator records a new one as soon as the user states it, and "keep going" never replaces it with the amount left. Invalid actions are returned to the Curator as errors, and the number of actions per user message is capped.
    - The user can also X photos off the board and remove cart items directly in the UI. A changed board or a stated preference triggers a taste profile rewrite.
    - Removed cart items leave the cart and are not proposed again, but they do not change the style. They are not refilled until the user asks to shop again.
 3. **Shopping.** Starts when the user presses **Go shopping**. After that, the user can ask for more shopping in chat. New categories are **added to what is already in the cart** and replace any unfilled request. With no new categories, it continues the open request. Per item: Shopper searches, views one promising item, and proposes it or declines it, Critic approves or rejects, Shopper may appeal once, Critic decides.
@@ -248,7 +248,7 @@ The Critic has no tools. It judges each proposal's text against the taste profil
 The schema lives in `fashion/core/state.py`, with records in `fashion/core/schemas.py`. Main groups: user inputs, conversation (messages and the Curator's current action), style, shopping, usage, and checkout.
 
 ### Graphs
-- **Main** (`fashion/pipeline/graph.py`): `intake`, `view_photos`, `curator`, `reply` (the only human-in-the-loop interrupt), `search_inspiration`, `remove_images`, `remove_items`, `sync_store_carts`, `update_profile`, `rewrite_profile`, `shop`, `shopping`, `shopping_report`, `purchase`
+- **Main** (`fashion/pipeline/graph.py`): `intake`, `view_photos`, `curator`, `reply` (the only human-in-the-loop interrupt), `search_inspiration`, `remove_images`, `remove_items`, `sync_store_carts`, `update_profile`, `set_constraints`, `rewrite_profile`, `shop`, `shopping`, `shopping_report`, `purchase`
 - **Shopping subgraph** (`fashion/pipeline/shopping.py`): `start_shopping`, `stop_check`, `shopper_propose`, `critic_judge`, `shopper_appeal`, `critic_appeal`, `sync_store_carts`
 - **Purchase tool** (`fashion/pipeline/purchase.py`): run by the Curator's `purchase` node. It is not a separate agent or graph
 

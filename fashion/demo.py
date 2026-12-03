@@ -111,6 +111,9 @@ class MockModel:
             action = {"type": "remove_items", "product_ids": removed}
         elif search(r"\b(done|finish|bye)\b", said):
             return {"message": "Thanks for shopping.", "action": {"type": "finish"}}
+        elif (stated := search(r"budget (?:is (?:now )?|of |to )\$?(\d+)", said)) and not search(
+                r"\b(shop|shopping|keep going)\b", said) and str(context["budget"] or "") != stated[1]:
+            action = {"type": "set_constraints", "budget": stated[1]}
         elif search(r"\b(purchase|buy|checkout|check out|retry)\b", said):
             action = {"type": "purchase"}
         elif search(r"\b(shop|shopping|keep going)\b", said):

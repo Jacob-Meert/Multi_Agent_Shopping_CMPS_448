@@ -18,7 +18,7 @@ from fashion.pipeline.carts import sync_carts
 from fashion.pipeline.nodes import with_model
 from fashion.core.schemas import Appeal, CartItem, CheckoutResult, CriticDecision, Finish, InspirationImage
 from fashion.core.schemas import ItemRequest, Interaction, Message, Product, Proposal, Purchase, RemoveImages, RemoveItems, Reply
-from fashion.core.schemas import RetailerCart, SearchInspiration, Shop, StyleProfile, StyleReference, UpdateProfile, UserInput, UserMessage
+from fashion.core.schemas import RetailerCart, SearchInspiration, SetConstraints, Shop, StyleProfile, StyleReference, UpdateProfile, UserInput, UserMessage
 from fashion.pipeline.shopping import build_shopping_graph
 from fashion.core.state import FashionState, style_from
 from fashion.providers.carts import RetailerCartTool, VerificationTool
@@ -29,7 +29,7 @@ from fashion.pipeline.purchase import run_purchase
 from fashion.models.vision import view_inspiration, view_uploads
 
 
-ACTIONS = (Reply, SearchInspiration, RemoveImages, UpdateProfile, RemoveItems, Shop, Purchase, Finish)
+ACTIONS = (Reply, SearchInspiration, RemoveImages, UpdateProfile, RemoveItems, SetConstraints, Shop, Purchase, Finish)
 
 
 def session_config(settings: Settings, thread_id: str) -> RunnableConfig:
@@ -134,6 +134,12 @@ def _action_issue(state: FashionState, action) -> str | None:
     if isinstance(action, Shop) and not action.items and not missing_categories(state["categories"], state["cart"]):
         return "There is nothing left to find. Ask the user what to look for."
     return None
+
+
+def _is_remaining_budget(state: FashionState, budget) -> bool:
+    """The budget is the total for the whole cart. Live, "keep going" once passed what was left of it instead,
+    which shrank the user's budget by the cart total. That value is ignored and the budget kept."""
+    return bool(state["cart"]) and state["budget"] is not None and budget == state["budget"] - cart_total(state["cart"])
 
 
 def _remove_from_board(state: FashionState, urls: set[str]) -> FashionState:
@@ -271,6 +277,18 @@ def build_graph(
         return {"pending_note": state["action"].note,
                 "messages": _say(state, "tool", "update_profile: the preference was recorded.")}
 
+    def set_constraints(state: FashionState) -> FashionState:
+        action = state["action"]
+        update: FashionState = {"checkout_result": None}  # links prepared under the old budget are stale
+        changes = []
+        if action.budget is not None:
+            update["budget"] = action.budget
+            changes.append(f"budget ${action.budget} total")
+        if action.size is not None:
+            update["size"] = action.size
+            changes.append(f"size {action.size}")
+        return {**update, "messages": _say(state, "tool", f"set_constraints: recorded {' and '.join(changes)}.")}
+
     def rewrite_profile(state: FashionState, session: ModelSession) -> FashionState:
         if not state["taste_profile"]:
             profile = curator_agent.rewrite_profile(session, _intake_from(state), uploads=state["liked"])
@@ -290,7 +308,7 @@ def build_graph(
             for item in action.items:
                 target[item.category] += item.count
             update["categories"] = dict(target)
-        if action.budget is not None:
+        if action.budget is not None and not _is_remaining_budget(state, action.budget):
             update["budget"] = action.budget
         if action.size is not None:
             update["size"] = action.size
@@ -325,7 +343,7 @@ def build_graph(
         return END if isinstance(action, Finish) else action.type
 
     graph = StateGraph(FashionState)
-    for node in (intake, reply, remove_images, remove_items, update_profile, shop,
+    for node in (intake, reply, remove_images, remove_items, update_profile, set_constraints, shop,
                  shopping_report, sync_store_carts):
         graph.add_node(node.__name__, node)
     graph.add_node("view_photos", with_model(model, settings, view_photos))
@@ -338,7 +356,8 @@ def build_graph(
     graph.add_node("purchase", with_model(model, settings, purchase))
 
     graph.add_conditional_edges("curator", after_curator, [
-        "curator", "reply", "search_inspiration", "remove_images", "update_profile", "remove_items", "shop",
+        "curator", "reply", "search_inspiration", "remove_images", "update_profile", "remove_items",
+        "set_constraints", "shop",
         "purchase", END,
     ])
     for source, destination in (
@@ -347,7 +366,7 @@ def build_graph(
         ("remove_items", "sync_store_carts"), ("update_profile", "rewrite_profile"),
         ("search_inspiration", "curator"),
         ("shop", "shopping"), ("shopping", "shopping_report"), ("shopping_report", "curator"),
-        ("purchase", "curator"),
+        ("purchase", "curator"), ("set_constraints", "curator"),
     ):
         graph.add_edge(source, destination)
 

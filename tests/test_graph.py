@@ -250,6 +250,39 @@ def test_a_finished_trip_is_never_silent_even_if_the_curator_says_nothing():
     assert "I tried 3 items this trip" in text and "Nothing has been added" in text and "keep going" in text
 
 
+def test_budget_can_change_in_chat_and_purchase_trims_to_it():
+    chat = Chat()
+    chat.say("Go shopping", style_confirmed=True)
+    total = cart_total(chat.state["cart"])
+    assert len(chat.cart_ids) == 2 and total > 60
+    chat.say("My budget is now $60")
+    assert chat.state["budget"] == Decimal("60") and len(chat.cart_ids) == 2  # recorded without shopping
+    assert "set_constraints: recorded budget $60 total" in [m.text for m in chat.state["messages"]][-2]
+    chat.say("Purchase my cart")
+    assert chat.events("budget_trim") and cart_total(chat.state["cart"]) <= Decimal("60")
+
+
+def test_keep_going_with_the_remaining_budget_keeps_the_total_budget():
+    base = Agents().curator
+
+    class Literal:
+        rewrite_profile = staticmethod(base.rewrite_profile)
+        search_images = staticmethod(base.search_images)
+
+        def take_turn(self, model, style, context):
+            turn = base.take_turn(model, style, context)
+            if turn.action.type == "shop" and context["cart"]:  # pass what is left, as the live model once did
+                left = Decimal(context["budget"]) - Decimal(context["total"])
+                turn = turn.model_copy(update={"action": turn.action.model_copy(update={"budget": left})})
+            return turn
+
+    chat = Chat(agents=Agents(curator=Literal()), settings=Settings(max_proposals_per_trip=1))
+    chat.say("Go shopping", style_confirmed=True)
+    assert chat.cart_ids and chat.state["budget"] == Decimal("120")
+    chat.say("keep going")
+    assert chat.state["budget"] == Decimal("120")
+
+
 def test_proposal_cap_must_be_positive():
     with pytest.raises(ValueError, match="MAX_PROPOSALS_PER_TRIP"):
         Settings(max_proposals_per_trip=0)

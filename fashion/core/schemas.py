@@ -168,8 +168,21 @@ class Shop(Record):
     # Items to find in addition to the cart. None continues the outstanding request.
     items: list[ItemRequest] | None = None
     request: str = ""  # specifics such as "black oversized hoodie, no logo"
-    budget: Money | None = None
+    budget: Money | None = None  # the user's total for the whole cart; None keeps the current budget
     size: LetterSize | None = None
+
+
+class SetConstraints(Record):
+    """Record a total budget or letter size the user stated, without shopping."""
+    type: Literal["set_constraints"]
+    budget: Money | None = None  # the total for the whole cart
+    size: LetterSize | None = None
+
+    @model_validator(mode="after")
+    def require_a_value(self) -> "SetConstraints":
+        if self.budget is None and self.size is None:
+            raise ValueError("Give a budget, a size, or both.")
+        return self
 
 
 class Purchase(Record):
@@ -180,7 +193,8 @@ class Finish(Record):
     type: Literal["finish"]
 
 
-CuratorAction = Reply | SearchInspiration | RemoveImages | UpdateProfile | RemoveItems | Shop | Purchase | Finish
+CuratorAction = (Reply | SearchInspiration | RemoveImages | UpdateProfile | RemoveItems | SetConstraints | Shop
+                  | Purchase | Finish)
 
 
 class CuratorTurn(Record):
