@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -59,14 +60,17 @@ def collect_candidates(
     constraints: ShoppingConstraints,
     cart: list[CartItem],
     excluded: set[str],
-    keywords: str | None = None,
+    keywords: str | Mapping[str, str] | None = None,
 ) -> tuple[list[Product], str]:
     excluded_ids = frozenset(excluded | {item.product.id for item in cart})
     remaining = remaining_budget(constraints.budget, cart)
     missing = missing_categories(constraints.categories, cart)
+    if isinstance(keywords, str):
+        keywords = {category: keywords for category in missing} if keywords else {}
+    keywords = keywords or {}
     candidates: dict[str, Product] = {}
     for category in missing:
-        query = ProductQuery(category, keywords or category, constraints.size, remaining,
+        query = ProductQuery(category, keywords.get(category, category), constraints.size, remaining,
                              excluded_ids)
         for product in tool.search(query):
             if product.category == category and product.id not in excluded_ids:
@@ -76,7 +80,7 @@ def collect_candidates(
         return list(candidates.values()), "no_match"
 
     for category in missing:
-        query = ProductQuery(category, keywords or category, constraints.size, exclude_ids=excluded_ids)
+        query = ProductQuery(category, keywords.get(category, category), constraints.size, exclude_ids=excluded_ids)
         if any(product.category == category and product.id not in excluded_ids and
                size_available(product, constraints.size) and remaining is not None and product.price > remaining
                for product in tool.search(query)):
@@ -107,17 +111,19 @@ def propose(
     cart: list[CartItem],
     excluded: set[str],
     last_rejection_reason: str | None,
+    *,
+    search_keywords: Mapping[str, str] | None = None,
 ) -> ShopperTurn:
     context = {**shopping_context(style, constraints, cart), "last_rejection_reason": last_rejection_reason}
-    missing = missing_categories(constraints.categories, cart)
-    search = model.ask("shopper_query", QUERY_PROMPT, context, [], SearchQuery)
-    category = search.category.lower()
     candidates: list[Product] = []
-    if category in missing:
-        only = constraints.model_copy(update={"categories": {category: constraints.categories[category]}})
-        candidates, _ = collect_candidates(tool, style, only, cart, excluded, search.query)
+    if search_keywords is None:
+        search = model.ask("shopper_query", QUERY_PROMPT, context, [], SearchQuery)
+        category = search.category.lower()
+        if category in context["missing_categories"]:
+            only = constraints.model_copy(update={"categories": {category: constraints.categories[category]}})
+            candidates, _ = collect_candidates(tool, style, only, cart, excluded, search.query)
     if not candidates:  # a plain search decides whether anything is left
-        candidates, stop_reason = collect_candidates(tool, style, constraints, cart, excluded)
+        candidates, stop_reason = collect_candidates(tool, style, constraints, cart, excluded, search_keywords)
     if not candidates:
         return ShopperTurn(stop_reason=stop_reason)
     choice = choose_product(

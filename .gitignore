@@ -12,8 +12,16 @@ __pycache__/
 htmlcov/
 *.pem
 *.key
+# Keep generated output local; explicitly preserve checkpoint experiment reports.
 evaluation/results/*
 !evaluation/results/.gitkeep
+!evaluation/results/README.md
+!evaluation/results/claude-comparison.json
+!evaluation/results/claude-text-only.json
+!evaluation/results/claude-text-only-validated.json
+!evaluation/results/claude-paired.json
+!evaluation/results/claude-snapshot-paired.json
+!evaluation/results/claude-snapshot-images.json
 
 # Frontend
 node_modules/

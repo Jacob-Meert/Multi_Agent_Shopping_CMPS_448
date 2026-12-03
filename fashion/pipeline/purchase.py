@@ -1,5 +1,6 @@
 from collections import Counter
 from collections.abc import Iterable
+from decimal import Decimal
 
 from fashion.agents.base import CriticAgent
 from fashion.models.base import ModelSession
@@ -45,12 +46,27 @@ def checkout(tool: RetailerCartTool, synced: FashionState) -> CheckoutResult:
     return result
 
 
+def trim_highest_price(cart: list[CartItem], budget: Decimal | None) -> list[CartItem]:
+    """Drop the highest-priced items first, with a stable tie-break by product ID."""
+    kept = cart.copy()
+    while budget is not None and cart_total(kept) > budget:
+        kept.remove(max(kept, key=lambda item: (item.product.price, item.product.id)))
+    return kept
+
+
 def run_purchase(state: FashionState, session: ModelSession, *, critic: CriticAgent,
-                 verification: VerificationTool, retailer_carts: RetailerCartTool) -> FashionState:
+                 verification: VerificationTool, retailer_carts: RetailerCartTool,
+                 deterministic_trim: bool = False) -> FashionState:
     """The Curator's purchase tool: verify items, have the Critic trim to budget, sync store carts."""
     constraints, style = constraints_from(state), style_from(state)
     interactions = list(state["interactions"])
     cart = verify(verification, constraints, state["cart"])
+    if deterministic_trim:
+        trimmed = trim_highest_price(cart, constraints.budget)
+        if len(trimmed) < len(cart):
+            interactions.append(Interaction(sender="system", recipient="curator", event="budget_trim",
+                                            detail=str(len(cart) - len(trimmed))))
+        cart = trimmed
     while constraints.budget is not None and cart_total(cart) > constraints.budget:
         kept = {item.product.id for item in critic.trim(session, style, constraints, cart)}
         trimmed = [item for item in cart if item.product.id in kept]  # a trim may only remove items

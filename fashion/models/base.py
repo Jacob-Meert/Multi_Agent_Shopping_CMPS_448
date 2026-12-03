@@ -90,13 +90,18 @@ class ModelSession:
         images: list[ImageInput],
         schema: type[Response],
     ) -> Response:
-        reply = self.model.generate(
-            task=task,
-            instructions=instructions,
-            context=context,
-            images=images,
-            response_schema=schema.model_json_schema(),
-        )
+        try:
+            reply = self.model.generate(
+                task=task,
+                instructions=instructions,
+                context=context,
+                images=images,
+                response_schema=schema.model_json_schema(),
+            )
+        except (ModelError, ValueError):
+            # A failed request still attempted a model call; its usage is unknown.
+            self.usage = self.usage.add(ModelUsage(model_calls=1, api_cost=None, tokens_complete=False))
+            raise
         tokens_complete = reply.input_tokens is not None and reply.output_tokens is not None
         input_tokens = reply.input_tokens or 0
         output_tokens = reply.output_tokens or 0

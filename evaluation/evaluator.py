@@ -30,8 +30,9 @@ class Rating(ProductAssessment):
 
 
 class IndependentEvaluator:
-    def __init__(self, session: ModelSession, profile: EvaluationProfile, *, inspect_product_images: bool = True) -> None:
-        self.cache: dict[str, Rating] = {}
+    def __init__(self, session: ModelSession, profile: EvaluationProfile, *, inspect_product_images: bool = True,
+                 cache: dict[str, Rating] | None = None) -> None:
+        self.cache = {} if cache is None else cache
         self.session = session
         self.profile = profile
         self.restrictions = {rule.casefold(): rule for rule in profile.disliked}
@@ -88,10 +89,15 @@ class Measurement:
 
 def quality(ratings: list[Rating]) -> dict[str, Measurement]:
     return {
-        "recommendation_success_rate": Measurement(sum(item.suitable for item in ratings), len(ratings)),
+        "suitability_among_recommendations": Measurement(sum(item.suitable for item in ratings), len(ratings)),
         "style_relevance": Measurement(sum(item.relevance for item in ratings), len(ratings), 1),
         "preference_violation_rate": Measurement(sum(item.violates_preference for item in ratings), len(ratings)),
     }
+
+
+def request_success(requested: dict[str, int], cart: list[CartItem], ratings: list[Rating]) -> Measurement:
+    suitable = {item.product.id: item for item, rating in zip(cart, ratings, strict=True) if rating.suitable}
+    return Measurement(fulfilled_quantity(requested, suitable.values()), sum(requested.values()))
 
 
 def objective(
@@ -132,8 +138,8 @@ def collaboration(events: list[Interaction], evaluator: IndependentEvaluator) ->
     return {
         "critic_rejection_rate": Measurement(counts["rejected"], counts["approved"] + counts["rejected"]),
         "appeal_success_rate": Measurement(counts["appeal_approved"], counts["appeal"]),
-        "critic_approved_suitability": quality(groups[True])["recommendation_success_rate"],
-        "critic_rejected_suitability": quality(groups[False])["recommendation_success_rate"],
+        "critic_approved_suitability": quality(groups[True])["suitability_among_recommendations"],
+        "critic_rejected_suitability": quality(groups[False])["suitability_among_recommendations"],
     }
 
 

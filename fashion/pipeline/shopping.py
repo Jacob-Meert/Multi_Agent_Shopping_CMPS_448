@@ -49,7 +49,9 @@ def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, criti
             if inspect_product_images:
                 appearance = state["appearances"].get(product.id)
                 if appearance is None:
-                    view = view_product(session, product, style_from(state), state.get("request", ""))
+                    events = list(state["interactions"])
+                    view = view_product(session, product, style_from(state), state.get("request", ""), events=events)
+                    update["interactions"] = events
                     if not view.promising or view.description is None:
                         update["rejected_item_ids"] = state["rejected_item_ids"] | {product.id}
                         update["last_rejection_reason"] = f"Declined {product.name} after viewing: {view.reason}"
@@ -58,7 +60,7 @@ def build_shopping_graph(*, model: MultimodalModel, shopper: ShopperAgent, criti
                     update["appearances"] = {**state["appearances"], product.id: appearance}
                 proposal = proposal.model_copy(update={"appearance": appearance})
             update["current_proposal"] = proposal
-            update["interactions"] = state["interactions"] + [record_proposal(product)]
+            update["interactions"] = update.get("interactions", state["interactions"]) + [record_proposal(product)]
         return update
 
     def judge(state: FashionState, session: ModelSession, *, final: bool) -> FashionState:

@@ -50,16 +50,20 @@ Multi_Agent_Shopping_CMPS_448/
 │   └── app.js
 │
 ├── data/
-│   └── mock/
-│       ├── products.psv       # pipe-delimited product fixture
-│       └── inspiration.psv    # pipe-delimited inspiration fixture
+│   ├── mock/
+│   │   ├── products.psv       # pipe-delimited product fixture
+│   │   └── inspiration.psv    # pipe-delimited inspiration fixture
+│   └── snapshots/
+│       └── shop-serper-v1/    # frozen real listings, style references, profiles and provenance
 │
 ├── evaluation/                # baseline vs multi-agent comparison
 │   ├── baseline.py            # single-agent baseline
 │   ├── evaluate.py            # comparison runner and exports
 │   ├── evaluator.py           # independent evaluator and metrics
 │   ├── profiles.json          # handcrafted test profiles
-│   └── results/               # run output (git-ignored)
+│   ├── collect_snapshot.py    # read-only Shop/Serper collection, resumable cache
+│   ├── preview_snapshot.py    # local dataset review gallery generator
+│   └── results/               # run output; selected checkpoint reports tracked
 │
 ├── tests/                     # schema, utility, workflow, evaluation, and HTTP tests
 │
@@ -132,6 +136,8 @@ The [product fixture](data/mock/products.psv) contains 64 tops, 47 jackets, 47 p
 
 For a comparison, try **Techwear waterproof black nylon technical vest utility jacket** and **Old Money cable-knit cream wool sweater navy club blazer** in separate sessions. Use one top, one jacket, size M, and a $380 budget in both runs. For a closer constraint test, request a black oversized hoodie. The catalog includes seven near-matches from $31 to $298 with differences in branding, drawstrings, zipper construction, fabric, and availability. The scripted Critic exercises rejection, appeal, and constraint paths. Judging subtler preferences such as hood construction requires a model adapter.
 
+The new [Shop/Serper snapshot](data/snapshots/shop-serper-v1/README.md) provides 200 real product records, 30 sourced inspiration references and 10 fictional evaluation profiles. It preserves the existing schemas and leaves the default mock demo intact. The dataset README includes Git Bash commands, source/stock caveats, human-labeling guidance, and Claude comparison commands with matching image access for both systems. Run `python -m evaluation.preview_snapshot` to generate a searchable browser gallery in `evaluation/results/snapshot-preview.html`.
+
 ## Agent interfaces
 
 | Agent | Entry points | Behavior |
@@ -159,9 +165,13 @@ python -m pytest -q
 
 The evaluation prints progress for each profile and stage. To try one profile before running the full Claude comparison, run `python -m evaluation.evaluate --model claude --profile neutral-minimalist --output evaluation/results/claude-smoke.json`. Claude runs make paid API calls. The JSON report is written when the run finishes.
 
-With the built-in mock product catalog, the Shopper and independent evaluator use listing text for product judgments, including when the model is Claude. The browser still displays the swatches. Live Shop MCP products and custom evaluation catalogs supplied via `--catalog` use photo inspection. The evaluation JSON records this setting in `inspect_product_images`.
+Use `--repeats 3` for three paired runs on every profile. The default is one run per profile. Use `MAX_PROPOSALS_PER_TRIP` to set both workflows' attempt cap. The runner prepares and records one shared search query per category and profile before the paired runs. It records that setup's model usage and time separately from each workflow. Both workflows apply the same highest-price-first rule after simulated verification.
+
+Evaluation supports `--image-mode auto|on|off` for both recommendation systems and the independent judge. The default `auto` disables photos for the built-in swatches and enables them for a custom `--catalog`. `on` enables inspection and `off` makes all three text-only. The baseline and Shopper select a listing from text, inspect its main photo once using the same function, and skip declines or unreadable images within the same attempt cap. The Critic still reads the resulting description. Reports record the resolved `image_mode`, `inspect_product_images`, CLI `requested_image_mode`, and per-system `photo_inspection` outcome counts. Photo calls count toward usage and runtime; unknown usage after failed calls stays undefined. Live demo image behavior is unchanged.
 
 The evaluation runs ten handcrafted profiles through the single-agent baseline and multi-agent workflow with identical confirmed style and constraints. The independent evaluator gets products and reference criteria with system names and Critic decisions omitted. Recommendation quality is scored before review, and constraint metrics are recorded both before review and after verification. The JSON report includes per-profile ratings, interaction traces, model calls, tokens, estimated cost, timing, and aggregated metrics. The Critic effectiveness score is the difference in independently rated suitability between final approvals and final rejections, in percentage points. Empty recommendation sets and unavailable metrics appear as JSON `null`. Evaluator usage is recorded separately from the recommendation runs.
+
+The headline `recommendation_success_rate` counts suitable items per requested slot, so empty slots give no credit. The report also includes `suitability_among_recommendations` and mean 1–5 `style_relevance`. The summary first averages repeats within each profile and then weights profiles equally. An empty cart has zero success for a nonempty request and no mean relevance. `paired_comparison` reports multi-agent minus single-agent differences by profile and across the profiles for each repeat, with the mean, minimum, maximum, and sample standard deviation. The judge reuses ratings for identical products on the same profile across repeats.
 
 Record explicit restrictions in each profile's `disliked` list. A missing preference can lower the relevance score. A preference violation counts only when the evaluator cites a matching `disliked` entry, which the report includes as `violated_rule`. An item is suitable when its relevance is at least 4 out of 5 and no verified restriction was violated.
 
@@ -176,3 +186,5 @@ The default export is `evaluation/results/comparison.json`. Use `--output` for a
 | Shopper | Select Shop MCP or another product source, implement search and details, and tune search queries and exploratory selection. |
 | Purchasing | Select and test a retailer cart integration, implement stock/category/cartability checks, and verify retailer checkout link retrieval. |
 | Jason / evaluation | Pick the fixed dataset, map it to `Product`, refine the reference criteria, and run the controlled comparison with the selected model. |
+
+Completed Claude checkpoint reports are preserved under [evaluation/results/](evaluation/results/README.md). That index distinguishes the current comparison from historical runs with different scoring or image access. New generated output remains ignored unless its exact filename is added to `.gitignore`; collection caches, smoke reports, logs and downloaded review images stay local.

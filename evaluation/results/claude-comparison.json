@@ -1,0 +1,3766 @@
+{
+  "mode": "simulated_checkout",
+  "summary": {
+    "single_agent": {
+      "recommendation_success_rate": 100.0,
+      "style_relevance": 4.5,
+      "preference_violation_rate": 0.0,
+      "execution_seconds": 3.7045999999623747,
+      "token_usage": 4098.1,
+      "api_cost": 0.00060273,
+      "model_calls": 1.4,
+      "agent_interactions": 1.4,
+      "before_review_category_fulfillment_rate": 82.3529411764706,
+      "before_review_budget_compliance": 100.0,
+      "before_review_size_compliance": 100.0,
+      "before_review_product_validity": 100.0,
+      "after_verification_category_fulfillment_rate": 82.3529411764706,
+      "after_verification_budget_compliance": 100.0,
+      "after_verification_size_compliance": 100.0,
+      "after_verification_product_validity": 100.0
+    },
+    "multi_agent": {
+      "recommendation_success_rate": 66.66666666666667,
+      "style_relevance": 3.6666666666666665,
+      "preference_violation_rate": 0.0,
+      "execution_seconds": 51.21880000005476,
+      "token_usage": 36431.0,
+      "api_cost": 0.0061991400000000006,
+      "model_calls": 21.0,
+      "agent_interactions": 1.6,
+      "before_review_category_fulfillment_rate": 17.647058823529413,
+      "before_review_budget_compliance": 100.0,
+      "before_review_size_compliance": 100.0,
+      "before_review_product_validity": 100.0,
+      "after_verification_category_fulfillment_rate": 17.647058823529413,
+      "after_verification_budget_compliance": 100.0,
+      "after_verification_size_compliance": 100.0,
+      "after_verification_product_validity": 100.0,
+      "critic_rejection_rate": 0.0,
+      "appeal_success_rate": null,
+      "critic_approved_suitability": 66.66666666666667,
+      "critic_rejected_suitability": null,
+      "critic_effectiveness": null
+    }
+  },
+  "cases": [
+    {
+      "profile_id": "neutral-minimalist",
+      "single_agent": {
+        "metrics": {
+          "recommendation_success_rate": 100.0,
+          "style_relevance": 4.5,
+          "preference_violation_rate": 0.0,
+          "execution_seconds": 5.608999999938533,
+          "token_usage": 6276.0,
+          "api_cost": 0.0009163999999999999,
+          "model_calls": 2.0,
+          "agent_interactions": 2.0,
+          "before_review_category_fulfillment_rate": 100.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": 100.0,
+          "before_review_product_validity": 100.0,
+          "after_verification_category_fulfillment_rate": 100.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": 100.0,
+          "after_verification_product_validity": 100.0
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "style_relevance": {
+            "numerator": 9,
+            "denominator": 2
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "execution_seconds": {
+            "numerator": 5.608999999938533,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 6276,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0009163999999999999,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 2,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 2,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "before_review_product_validity": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_product_validity": {
+            "numerator": 2,
+            "denominator": 2
+          }
+        },
+        "recommendations": [
+          {
+            "product": {
+              "id": "mock-trouser",
+              "name": "Pleated trousers",
+              "description": "Black polyester-blend tailored office trousers with one front pleat, a wide leg, slash pockets and a concealed hook fastening.",
+              "category": "pants",
+              "price": "42",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOwsXAAAAFoALV6BLGUAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-trouser",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-knit",
+              "name": "Ribbed knit",
+              "description": "Cream minimalist cotton knit with a regular fit, narrow vertical ribs, a crew neck and a clean unbranded front.",
+              "category": "top",
+              "price": "32",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4fW49AATgAlkgosTPAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-knit",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": ""
+          }
+        ],
+        "final_cart": [
+          {
+            "product": {
+              "id": "mock-trouser",
+              "name": "Pleated trousers",
+              "description": "Black polyester-blend tailored office trousers with one front pleat, a wide leg, slash pockets and a concealed hook fastening.",
+              "category": "pants",
+              "price": "42",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOwsXAAAAFoALV6BLGUAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-trouser",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-knit",
+              "name": "Ribbed knit",
+              "description": "Cream minimalist cotton knit with a regular fit, narrow vertical ribs, a crew neck and a clean unbranded front.",
+              "category": "top",
+              "price": "32",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4fW49AATgAlkgosTPAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-knit",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": ""
+          }
+        ],
+        "ratings": [
+          {
+            "product_id": "mock-trouser",
+            "suitable": true,
+            "relevance": 4,
+            "violates_preference": false,
+            "justification": "Black tailored office trousers with a clean, minimalist cut (single pleat, wide leg, concealed hook fastening) align well with the confirmed preferences for minimalist and tailored styles and the request for black tailored trousers. No loud logo is mentioned. Slight deduction because the polyester-blend fabric and pleat detail are not cotton knit pairings and the item is not explicitly described as logo-free."
+          },
+          {
+            "product_id": "mock-knit",
+            "suitable": true,
+            "relevance": 5,
+            "violates_preference": false,
+            "justification": "The cream cotton knit is minimalist with a clean unbranded front, matching the stated taste for minimalist cotton knits and avoiding loud logos. It pairs naturally with black tailored trousers, so the style fit is strong, though the tailored preference is only indirectly addressed by a casual knit."
+          }
+        ],
+        "usage": {
+          "input_tokens": 5554,
+          "output_tokens": 722,
+          "model_calls": 2,
+          "api_cost": 0.0009163999999999999,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-trouser",
+            "detail": "Black tailored pleated trousers match the confirmed black tailored trouser preference, come in size M at 42, have no visible logo, and leave enough of the 85.00 budget for a minimalist top such as the cream ribbed knit.",
+            "product": null
+          },
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-knit",
+            "detail": "The cream ribbed cotton knit matches the minimalist cotton knit taste, has no logo, comes in size M, and at $32 fits the $43 remaining budget for the missing top.",
+            "product": null
+          }
+        ]
+      },
+      "multi_agent": {
+        "metrics": {
+          "recommendation_success_rate": 100.0,
+          "style_relevance": 4.0,
+          "preference_violation_rate": 0.0,
+          "execution_seconds": 25.344000000040978,
+          "token_usage": 14830.0,
+          "api_cost": 0.0027365999999999996,
+          "model_calls": 9.0,
+          "agent_interactions": 3.0,
+          "before_review_category_fulfillment_rate": 50.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": 100.0,
+          "before_review_product_validity": 100.0,
+          "after_verification_category_fulfillment_rate": 50.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": 100.0,
+          "after_verification_product_validity": 100.0,
+          "critic_rejection_rate": 0.0,
+          "appeal_success_rate": null,
+          "critic_approved_suitability": 100.0,
+          "critic_rejected_suitability": null,
+          "critic_effectiveness": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "style_relevance": {
+            "numerator": 4,
+            "denominator": 1
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "execution_seconds": {
+            "numerator": 25.344000000040978,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 14830,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0027365999999999996,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 9,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 3,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 2
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 2
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "critic_rejection_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "appeal_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_approved_suitability": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "critic_rejected_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [
+          {
+            "product": {
+              "id": "mock-min-stone-crew",
+              "name": "Stone double-knit crewneck",
+              "description": "Relaxed beige double-knit cotton crewneck with dropped shoulders, flat cuffs and no branding. A clean minimalist choice for casual basics or commuting.",
+              "category": "top",
+              "price": "57",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPYsXYeAAQkAgQHvaH3AAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-min-stone-crew",
+              "retailer": "Mock Quiet Form",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": "type: Crewneck top (knit pullover, per listing); colors: Light beige or stone tone as far as the tiny image shows; exact shade not verifiable; material and texture: Not visible at this resolution; listing states double-knit cotton; fit cut and length: Not visible at this resolution; listing states relaxed fit with dropped shoulders; pattern: Appears solid; no print or pattern visible; details: Crew neckline and flat cuffs are listed but not clearly visible; no pockets or closures seen; logos: None visible; listing states no branding; condition or wash: Not assessable from the image\npalette: Single neutral beige or stone tone; proportions and layering: Not assessable; photo does not show the garment on a body or with other pieces; aesthetic: Minimalist, casual basic (per listing; image too small to confirm); formality: Casual to smart-casual per listing; not confirmable from the image; season: Not determinable from the image; a lightweight knit suggests transitional wear, per listing context; uncertain: The image is extremely small and low-resolution, so fabric texture, knit structure, collar, cuff, and shoulder construction cannot be verified. Dropped shoulders, flat cuffs, relaxed fit, double-knit cotton, and no branding come from the listing text only. The listing gives no size, weight, or exact color. The listing does not conflict with the request, and no other clothing in the photo was described."
+          }
+        ],
+        "final_cart": [
+          {
+            "product": {
+              "id": "mock-min-stone-crew",
+              "name": "Stone double-knit crewneck",
+              "description": "Relaxed beige double-knit cotton crewneck with dropped shoulders, flat cuffs and no branding. A clean minimalist choice for casual basics or commuting.",
+              "category": "top",
+              "price": "57",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPYsXYeAAQkAgQHvaH3AAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-min-stone-crew",
+              "retailer": "Mock Quiet Form",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": "type: Crewneck top (knit pullover, per listing); colors: Light beige or stone tone as far as the tiny image shows; exact shade not verifiable; material and texture: Not visible at this resolution; listing states double-knit cotton; fit cut and length: Not visible at this resolution; listing states relaxed fit with dropped shoulders; pattern: Appears solid; no print or pattern visible; details: Crew neckline and flat cuffs are listed but not clearly visible; no pockets or closures seen; logos: None visible; listing states no branding; condition or wash: Not assessable from the image\npalette: Single neutral beige or stone tone; proportions and layering: Not assessable; photo does not show the garment on a body or with other pieces; aesthetic: Minimalist, casual basic (per listing; image too small to confirm); formality: Casual to smart-casual per listing; not confirmable from the image; season: Not determinable from the image; a lightweight knit suggests transitional wear, per listing context; uncertain: The image is extremely small and low-resolution, so fabric texture, knit structure, collar, cuff, and shoulder construction cannot be verified. Dropped shoulders, flat cuffs, relaxed fit, double-knit cotton, and no branding come from the listing text only. The listing gives no size, weight, or exact color. The listing does not conflict with the request, and no other clothing in the photo was described."
+          }
+        ],
+        "ratings": [
+          {
+            "product_id": "mock-min-stone-crew",
+            "suitable": true,
+            "relevance": 4,
+            "violates_preference": false,
+            "justification": "The item is a minimalist cotton knit crewneck with no branding, matching the stated preference for minimalist cotton knits and avoiding loud logos. It is a top rather than tailored trousers, so relevance is strong but not exceptional."
+          }
+        ],
+        "usage": {
+          "input_tokens": 11696,
+          "output_tokens": 3134,
+          "model_calls": 9,
+          "api_cost": 0.0027365999999999996,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "shopper",
+            "recipient": "critic",
+            "event": "proposal",
+            "product_id": "mock-min-stone-crew",
+            "detail": null,
+            "product": {
+              "id": "mock-min-stone-crew",
+              "name": "Stone double-knit crewneck",
+              "description": "Relaxed beige double-knit cotton crewneck with dropped shoulders, flat cuffs and no branding. A clean minimalist choice for casual basics or commuting.",
+              "category": "top",
+              "price": "57",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPYsXYeAAQkAgQHvaH3AAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-min-stone-crew",
+              "retailer": "Mock Quiet Form",
+              "selected": {},
+              "seller_domain": ""
+            }
+          },
+          {
+            "sender": "critic",
+            "recipient": "shopper",
+            "event": "approved",
+            "product_id": "mock-min-stone-crew",
+            "detail": null,
+            "product": null
+          },
+          {
+            "sender": "curator",
+            "recipient": "user",
+            "event": "checkout_prepared",
+            "product_id": null,
+            "detail": null,
+            "product": null
+          }
+        ]
+      },
+      "independent_ratings": [
+        {
+          "product_id": "mock-knit",
+          "suitable": true,
+          "relevance": 5,
+          "violates_preference": false,
+          "justification": "The cream cotton knit is minimalist with a clean unbranded front, matching the stated taste for minimalist cotton knits and avoiding loud logos. It pairs naturally with black tailored trousers, so the style fit is strong, though the tailored preference is only indirectly addressed by a casual knit."
+        },
+        {
+          "product_id": "mock-min-stone-crew",
+          "suitable": true,
+          "relevance": 4,
+          "violates_preference": false,
+          "justification": "The item is a minimalist cotton knit crewneck with no branding, matching the stated preference for minimalist cotton knits and avoiding loud logos. It is a top rather than tailored trousers, so relevance is strong but not exceptional."
+        },
+        {
+          "product_id": "mock-trouser",
+          "suitable": true,
+          "relevance": 4,
+          "violates_preference": false,
+          "justification": "Black tailored office trousers with a clean, minimalist cut (single pleat, wide leg, concealed hook fastening) align well with the confirmed preferences for minimalist and tailored styles and the request for black tailored trousers. No loud logo is mentioned. Slight deduction because the polyester-blend fabric and pleat detail are not cotton knit pairings and the item is not explicitly described as logo-free."
+        }
+      ],
+      "evaluator_usage": {
+        "input_tokens": 2255,
+        "output_tokens": 408,
+        "model_calls": 3,
+        "api_cost": 0.0004295,
+        "tokens_complete": true
+      }
+    },
+    {
+      "profile_id": "vintage-workwear",
+      "single_agent": {
+        "metrics": {
+          "recommendation_success_rate": 100.0,
+          "style_relevance": 4.5,
+          "preference_violation_rate": 0.0,
+          "execution_seconds": 5.2189999998081475,
+          "token_usage": 5813.0,
+          "api_cost": 0.0008505000000000001,
+          "model_calls": 2.0,
+          "agent_interactions": 2.0,
+          "before_review_category_fulfillment_rate": 100.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": 100.0,
+          "before_review_product_validity": 100.0,
+          "after_verification_category_fulfillment_rate": 100.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": 100.0,
+          "after_verification_product_validity": 100.0
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "style_relevance": {
+            "numerator": 9,
+            "denominator": 2
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "execution_seconds": {
+            "numerator": 5.2189999998081475,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 5813,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0008505000000000001,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 2,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 2,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "before_review_product_validity": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_product_validity": {
+            "numerator": 2,
+            "denominator": 2
+          }
+        },
+        "recommendations": [
+          {
+            "product": {
+              "id": "mock-jacket",
+              "name": "Canvas chore jacket",
+              "description": "Olive cotton canvas utility workwear jacket with a boxy vintage cut, matte buttons and three square patch pockets.",
+              "category": "jacket",
+              "price": "54",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPILA4GAAJ4ATBlrnNiAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-jacket",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "L",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-denim",
+              "name": "Straight denim",
+              "description": "Blue straight-leg cotton denim with a vintage wash, subtle fading, a mid rise and five pockets. The hems are intact.",
+              "category": "pants",
+              "price": "38",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMIKmoHAAJlAUzi7s/KAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-denim",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "L",
+            "appearance": ""
+          }
+        ],
+        "final_cart": [
+          {
+            "product": {
+              "id": "mock-jacket",
+              "name": "Canvas chore jacket",
+              "description": "Olive cotton canvas utility workwear jacket with a boxy vintage cut, matte buttons and three square patch pockets.",
+              "category": "jacket",
+              "price": "54",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPILA4GAAJ4ATBlrnNiAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-jacket",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "L",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-denim",
+              "name": "Straight denim",
+              "description": "Blue straight-leg cotton denim with a vintage wash, subtle fading, a mid rise and five pockets. The hems are intact.",
+              "category": "pants",
+              "price": "38",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMIKmoHAAJlAUzi7s/KAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-denim",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "L",
+            "appearance": ""
+          }
+        ],
+        "ratings": [
+          {
+            "product_id": "mock-jacket",
+            "suitable": true,
+            "relevance": 5,
+            "violates_preference": false,
+            "justification": "The olive cotton canvas chore jacket with boxy vintage cut and square utility pockets matches the utility and vintage preferences and pairs with the stated denim-based taste profile. It has no logo, so it does not conflict with the disliked loud logo."
+          },
+          {
+            "product_id": "mock-denim",
+            "suitable": true,
+            "relevance": 4,
+            "violates_preference": false,
+            "justification": "The item is straight-leg blue denim with a vintage wash and subtle fading, matching the preferred vintage and denim cues and pairing well with olive utility workwear. It has five pockets, which adds a utility-adjacent touch. It has no logo, so it does not hit the disliked loud logo. It falls short of exceptional only because it does not explicitly show utility detailing beyond the pockets."
+          }
+        ],
+        "usage": {
+          "input_tokens": 5140,
+          "output_tokens": 673,
+          "model_calls": 2,
+          "api_cost": 0.0008505000000000001,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-jacket",
+            "detail": "The olive cotton canvas chore jacket matches the confirmed olive canvas utility workwear style, comes in size L, and at $54 leaves room within the $100 budget for the straight-leg vintage denim pants.",
+            "product": null
+          },
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-denim",
+            "detail": "Straight-leg vintage denim matches the confirmed taste profile, is available in size L, and at $38 fits the $46 remaining budget for the missing pants.",
+            "product": null
+          }
+        ]
+      },
+      "multi_agent": {
+        "metrics": {
+          "recommendation_success_rate": null,
+          "style_relevance": null,
+          "preference_violation_rate": null,
+          "execution_seconds": 117.06300000008196,
+          "token_usage": 82270.0,
+          "api_cost": 0.014183,
+          "model_calls": 45.0,
+          "agent_interactions": 1.0,
+          "before_review_category_fulfillment_rate": 0.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": null,
+          "before_review_product_validity": null,
+          "after_verification_category_fulfillment_rate": 0.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": null,
+          "after_verification_product_validity": null,
+          "critic_rejection_rate": null,
+          "appeal_success_rate": null,
+          "critic_approved_suitability": null,
+          "critic_rejected_suitability": null,
+          "critic_effectiveness": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "style_relevance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "execution_seconds": {
+            "numerator": 117.06300000008196,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 82270,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.014183,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 45,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "before_review_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejection_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "appeal_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_approved_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejected_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [],
+        "final_cart": [],
+        "ratings": [],
+        "usage": {
+          "input_tokens": 67380,
+          "output_tokens": 14890,
+          "model_calls": 45,
+          "api_cost": 0.014183,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "curator",
+            "recipient": "user",
+            "event": "checkout_prepared",
+            "product_id": null,
+            "detail": null,
+            "product": null
+          }
+        ]
+      },
+      "independent_ratings": [
+        {
+          "product_id": "mock-denim",
+          "suitable": true,
+          "relevance": 4,
+          "violates_preference": false,
+          "justification": "The item is straight-leg blue denim with a vintage wash and subtle fading, matching the preferred vintage and denim cues and pairing well with olive utility workwear. It has five pockets, which adds a utility-adjacent touch. It has no logo, so it does not hit the disliked loud logo. It falls short of exceptional only because it does not explicitly show utility detailing beyond the pockets."
+        },
+        {
+          "product_id": "mock-jacket",
+          "suitable": true,
+          "relevance": 5,
+          "violates_preference": false,
+          "justification": "The olive cotton canvas chore jacket with boxy vintage cut and square utility pockets matches the utility and vintage preferences and pairs with the stated denim-based taste profile. It has no logo, so it does not conflict with the disliked loud logo."
+        }
+      ],
+      "evaluator_usage": {
+        "input_tokens": 1482,
+        "output_tokens": 276,
+        "model_calls": 2,
+        "api_cost": 0.0002862,
+        "tokens_complete": true
+      }
+    },
+    {
+      "profile_id": "coastal-linen",
+      "single_agent": {
+        "metrics": {
+          "recommendation_success_rate": 100.0,
+          "style_relevance": 5.0,
+          "preference_violation_rate": 0.0,
+          "execution_seconds": 3.8130000000819564,
+          "token_usage": 5954.0,
+          "api_cost": 0.0007706,
+          "model_calls": 2.0,
+          "agent_interactions": 2.0,
+          "before_review_category_fulfillment_rate": 100.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": 100.0,
+          "before_review_product_validity": 100.0,
+          "after_verification_category_fulfillment_rate": 100.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": 100.0,
+          "after_verification_product_validity": 100.0
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "style_relevance": {
+            "numerator": 10,
+            "denominator": 2
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "execution_seconds": {
+            "numerator": 3.8130000000819564,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 5954,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0007706,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 2,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 2,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "before_review_product_validity": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_product_validity": {
+            "numerator": 2,
+            "denominator": 2
+          }
+        },
+        "recommendations": [
+          {
+            "product": {
+              "id": "mock-dress",
+              "name": "Linen midi dress",
+              "description": "Green coastal linen midi dress with a loose silhouette, side-seam pockets, wide straps and a plain square neckline.",
+              "category": "dress",
+              "price": "49",
+              "sizes": [
+                "S",
+                "M",
+                "L"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNont4IAAM8AZyUX+/bAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-dress",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "S",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-linen",
+              "name": "Linen shirt",
+              "description": "Relaxed white coastal linen shirt with a camp collar, shell-style buttons and an open patch pocket for warm weather.",
+              "category": "top",
+              "price": "37",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4efcCAAVJApeBmqHXAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-linen",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "S",
+            "appearance": ""
+          }
+        ],
+        "final_cart": [
+          {
+            "product": {
+              "id": "mock-dress",
+              "name": "Linen midi dress",
+              "description": "Green coastal linen midi dress with a loose silhouette, side-seam pockets, wide straps and a plain square neckline.",
+              "category": "dress",
+              "price": "49",
+              "sizes": [
+                "S",
+                "M",
+                "L"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNont4IAAM8AZyUX+/bAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-dress",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "S",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-linen",
+              "name": "Linen shirt",
+              "description": "Relaxed white coastal linen shirt with a camp collar, shell-style buttons and an open patch pocket for warm weather.",
+              "category": "top",
+              "price": "37",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4efcCAAVJApeBmqHXAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-linen",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "S",
+            "appearance": ""
+          }
+        ],
+        "ratings": [
+          {
+            "product_id": "mock-dress",
+            "suitable": true,
+            "relevance": 5,
+            "violates_preference": false,
+            "justification": "The green linen midi dress with a loose, relaxed coastal silhouette matches the confirmed taste profile of white or green linen and lightweight coastal styles. It aligns with the preferred materials and aesthetic, and contains no disliked features such as waterproof fabric or loud logos."
+          },
+          {
+            "product_id": "mock-linen",
+            "suitable": true,
+            "relevance": 5,
+            "violates_preference": false,
+            "justification": "The item is a relaxed white linen shirt with a coastal camp collar, directly matching the preferred linen and coastal styles and the white/lightweight taste profile. It contains no waterproof fabric or loud logo, so no disliked attributes are present."
+          }
+        ],
+        "usage": {
+          "input_tokens": 5516,
+          "output_tokens": 438,
+          "model_calls": 2,
+          "api_cost": 0.0007706,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-dress",
+            "detail": "The green coastal linen midi dress matches the white or green linen, lightweight, relaxed coastal taste profile, comes in size S, and at $49 fits within the $95 budget while filling the missing dress slot.",
+            "product": null
+          },
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-linen",
+            "detail": "The relaxed white coastal linen shirt matches the confirmed taste for white linen, lightweight fabric and relaxed coastal silhouettes. It is a top, comes in size S, and at $37 fits within the $46 remaining budget.",
+            "product": null
+          }
+        ]
+      },
+      "multi_agent": {
+        "metrics": {
+          "recommendation_success_rate": null,
+          "style_relevance": null,
+          "preference_violation_rate": null,
+          "execution_seconds": 46.875,
+          "token_usage": 35480.0,
+          "api_cost": 0.0058912,
+          "model_calls": 20.0,
+          "agent_interactions": 1.0,
+          "before_review_category_fulfillment_rate": 0.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": null,
+          "before_review_product_validity": null,
+          "after_verification_category_fulfillment_rate": 0.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": null,
+          "after_verification_product_validity": null,
+          "critic_rejection_rate": null,
+          "appeal_success_rate": null,
+          "critic_approved_suitability": null,
+          "critic_rejected_suitability": null,
+          "critic_effectiveness": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "style_relevance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "execution_seconds": {
+            "numerator": 46.875,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 35480,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0058912,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 20,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "before_review_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejection_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "appeal_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_approved_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejected_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [],
+        "final_cart": [],
+        "ratings": [],
+        "usage": {
+          "input_tokens": 29622,
+          "output_tokens": 5858,
+          "model_calls": 20,
+          "api_cost": 0.0058912,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "curator",
+            "recipient": "user",
+            "event": "checkout_prepared",
+            "product_id": null,
+            "detail": null,
+            "product": null
+          }
+        ]
+      },
+      "independent_ratings": [
+        {
+          "product_id": "mock-dress",
+          "suitable": true,
+          "relevance": 5,
+          "violates_preference": false,
+          "justification": "The green linen midi dress with a loose, relaxed coastal silhouette matches the confirmed taste profile of white or green linen and lightweight coastal styles. It aligns with the preferred materials and aesthetic, and contains no disliked features such as waterproof fabric or loud logos."
+        },
+        {
+          "product_id": "mock-linen",
+          "suitable": true,
+          "relevance": 5,
+          "violates_preference": false,
+          "justification": "The item is a relaxed white linen shirt with a coastal camp collar, directly matching the preferred linen and coastal styles and the white/lightweight taste profile. It contains no waterproof fabric or loud logo, so no disliked attributes are present."
+        }
+      ],
+      "evaluator_usage": {
+        "input_tokens": 1477,
+        "output_tokens": 240,
+        "model_calls": 2,
+        "api_cost": 0.0002677,
+        "tokens_complete": true
+      }
+    },
+    {
+      "profile_id": "technical-outdoors",
+      "single_agent": {
+        "metrics": {
+          "recommendation_success_rate": 100.0,
+          "style_relevance": 5.0,
+          "preference_violation_rate": 0.0,
+          "execution_seconds": 1.468000000109896,
+          "token_usage": 1373.0,
+          "api_cost": 0.0002001,
+          "model_calls": 1.0,
+          "agent_interactions": 1.0,
+          "before_review_category_fulfillment_rate": 100.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": 100.0,
+          "before_review_product_validity": 100.0,
+          "after_verification_category_fulfillment_rate": 100.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": 100.0,
+          "after_verification_product_validity": 100.0
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "style_relevance": {
+            "numerator": 5,
+            "denominator": 1
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "execution_seconds": {
+            "numerator": 1.468000000109896,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 1373,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0002001,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          }
+        },
+        "recommendations": [
+          {
+            "product": {
+              "id": "mock-shell",
+              "name": "Rain shell",
+              "description": "Navy regular-fit nylon technical outdoor jacket with a waterproof finish, covered front zipper and adjustable hood drawstrings.",
+              "category": "jacket",
+              "price": "64",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMwcYoGAAF/ANK6HzFoAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-shell",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "XL",
+            "appearance": ""
+          }
+        ],
+        "final_cart": [
+          {
+            "product": {
+              "id": "mock-shell",
+              "name": "Rain shell",
+              "description": "Navy regular-fit nylon technical outdoor jacket with a waterproof finish, covered front zipper and adjustable hood drawstrings.",
+              "category": "jacket",
+              "price": "64",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMwcYoGAAF/ANK6HzFoAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-shell",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "XL",
+            "appearance": ""
+          }
+        ],
+        "ratings": [
+          {
+            "product_id": "mock-shell",
+            "suitable": true,
+            "relevance": 5,
+            "violates_preference": false,
+            "justification": "The navy regular-fit nylon rain shell with a waterproof finish and technical features (covered zipper, adjustable hood drawstrings) closely matches the dark technical outdoor shell taste profile and the preferred waterproof and technical attributes. Regular fit is not described as boxy, so the disliked attribute is not violated."
+          }
+        ],
+        "usage": {
+          "input_tokens": 1216,
+          "output_tokens": 157,
+          "model_calls": 1,
+          "api_cost": 0.0002001,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-shell",
+            "detail": "The Rain shell matches the confirmed style: it is a navy, regular-fit technical outdoor jacket with a waterproof finish. It is $64, within the $75 budget, and available in XL.",
+            "product": null
+          }
+        ]
+      },
+      "multi_agent": {
+        "metrics": {
+          "recommendation_success_rate": null,
+          "style_relevance": null,
+          "preference_violation_rate": null,
+          "execution_seconds": 22.359000000171363,
+          "token_usage": 14631.0,
+          "api_cost": 0.0025355,
+          "model_calls": 11.0,
+          "agent_interactions": 1.0,
+          "before_review_category_fulfillment_rate": 0.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": null,
+          "before_review_product_validity": null,
+          "after_verification_category_fulfillment_rate": 0.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": null,
+          "after_verification_product_validity": null,
+          "critic_rejection_rate": null,
+          "appeal_success_rate": null,
+          "critic_approved_suitability": null,
+          "critic_rejected_suitability": null,
+          "critic_effectiveness": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "style_relevance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "execution_seconds": {
+            "numerator": 22.359000000171363,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 14631,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0025355,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 11,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "before_review_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejection_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "appeal_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_approved_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejected_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [],
+        "final_cart": [],
+        "ratings": [],
+        "usage": {
+          "input_tokens": 11950,
+          "output_tokens": 2681,
+          "model_calls": 11,
+          "api_cost": 0.0025355,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "curator",
+            "recipient": "user",
+            "event": "checkout_prepared",
+            "product_id": null,
+            "detail": null,
+            "product": null
+          }
+        ]
+      },
+      "independent_ratings": [
+        {
+          "product_id": "mock-shell",
+          "suitable": true,
+          "relevance": 5,
+          "violates_preference": false,
+          "justification": "The navy regular-fit nylon rain shell with a waterproof finish and technical features (covered zipper, adjustable hood drawstrings) closely matches the dark technical outdoor shell taste profile and the preferred waterproof and technical attributes. Regular fit is not described as boxy, so the disliked attribute is not violated."
+        }
+      ],
+      "evaluator_usage": {
+        "input_tokens": 738,
+        "output_tokens": 140,
+        "model_calls": 1,
+        "api_cost": 0.0001438,
+        "tokens_complete": true
+      }
+    },
+    {
+      "profile_id": "streetwear-graphic",
+      "single_agent": {
+        "metrics": {
+          "recommendation_success_rate": 100.0,
+          "style_relevance": 5.0,
+          "preference_violation_rate": 0.0,
+          "execution_seconds": 1.6869999999180436,
+          "token_usage": 2160.0,
+          "api_cost": 0.00028,
+          "model_calls": 1.0,
+          "agent_interactions": 1.0,
+          "before_review_category_fulfillment_rate": 100.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": 100.0,
+          "before_review_product_validity": 100.0,
+          "after_verification_category_fulfillment_rate": 100.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": 100.0,
+          "after_verification_product_validity": 100.0
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "style_relevance": {
+            "numerator": 5,
+            "denominator": 1
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "execution_seconds": {
+            "numerator": 1.6869999999180436,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 2160,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.00028,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          }
+        },
+        "recommendations": [
+          {
+            "product": {
+              "id": "mock-logo",
+              "name": "Graphic tee",
+              "description": "Bright orange relaxed-fit cotton streetwear tee with a loud logo in white, a ribbed crewneck and a straight hem.",
+              "category": "top",
+              "price": "24",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4XuYMAAPoAaGQzJJDAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-logo",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "L",
+            "appearance": ""
+          }
+        ],
+        "final_cart": [
+          {
+            "product": {
+              "id": "mock-logo",
+              "name": "Graphic tee",
+              "description": "Bright orange relaxed-fit cotton streetwear tee with a loud logo in white, a ribbed crewneck and a straight hem.",
+              "category": "top",
+              "price": "24",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4XuYMAAPoAaGQzJJDAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-logo",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "L",
+            "appearance": ""
+          }
+        ],
+        "ratings": [
+          {
+            "product_id": "mock-logo",
+            "suitable": true,
+            "relevance": 5,
+            "violates_preference": false,
+            "justification": "The item is a bright orange, relaxed-fit streetwear graphic tee with a loud logo, matching the confirmed taste profile and preferred streetwear and graphic styles. It has no tailored elements, so it does not hit the disliked category."
+          }
+        ],
+        "usage": {
+          "input_tokens": 2000,
+          "output_tokens": 160,
+          "model_calls": 1,
+          "api_cost": 0.00028,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-logo",
+            "detail": "The Graphic tee matches the confirmed bright orange streetwear style with a loud logo, is a top as needed, costs 24 within the 30.00 budget, and is available in size L.",
+            "product": null
+          }
+        ]
+      },
+      "multi_agent": {
+        "metrics": {
+          "recommendation_success_rate": null,
+          "style_relevance": null,
+          "preference_violation_rate": null,
+          "execution_seconds": 39.92200000002049,
+          "token_usage": 29636.0,
+          "api_cost": 0.0049164000000000005,
+          "model_calls": 17.0,
+          "agent_interactions": 1.0,
+          "before_review_category_fulfillment_rate": 0.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": null,
+          "before_review_product_validity": null,
+          "after_verification_category_fulfillment_rate": 0.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": null,
+          "after_verification_product_validity": null,
+          "critic_rejection_rate": null,
+          "appeal_success_rate": null,
+          "critic_approved_suitability": null,
+          "critic_rejected_suitability": null,
+          "critic_effectiveness": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "style_relevance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "execution_seconds": {
+            "numerator": 39.92200000002049,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 29636,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0049164000000000005,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 17,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "before_review_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejection_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "appeal_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_approved_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejected_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [],
+        "final_cart": [],
+        "ratings": [],
+        "usage": {
+          "input_tokens": 24754,
+          "output_tokens": 4882,
+          "model_calls": 17,
+          "api_cost": 0.0049164000000000005,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "curator",
+            "recipient": "user",
+            "event": "checkout_prepared",
+            "product_id": null,
+            "detail": null,
+            "product": null
+          }
+        ]
+      },
+      "independent_ratings": [
+        {
+          "product_id": "mock-logo",
+          "suitable": true,
+          "relevance": 5,
+          "violates_preference": false,
+          "justification": "The item is a bright orange, relaxed-fit streetwear graphic tee with a loud logo, matching the confirmed taste profile and preferred streetwear and graphic styles. It has no tailored elements, so it does not hit the disliked category."
+        }
+      ],
+      "evaluator_usage": {
+        "input_tokens": 731,
+        "output_tokens": 112,
+        "model_calls": 1,
+        "api_cost": 0.00012910000000000002,
+        "tokens_complete": true
+      }
+    },
+    {
+      "profile_id": "office-two-tops",
+      "single_agent": {
+        "metrics": {
+          "recommendation_success_rate": 100.0,
+          "style_relevance": 4.0,
+          "preference_violation_rate": 0.0,
+          "execution_seconds": 8.655999999959022,
+          "token_usage": 9956.0,
+          "api_cost": 0.0014676000000000001,
+          "model_calls": 3.0,
+          "agent_interactions": 3.0,
+          "before_review_category_fulfillment_rate": 100.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": 100.0,
+          "before_review_product_validity": 100.0,
+          "after_verification_category_fulfillment_rate": 100.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": 100.0,
+          "after_verification_product_validity": 100.0
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 3,
+            "denominator": 3
+          },
+          "style_relevance": {
+            "numerator": 12,
+            "denominator": 3
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 3
+          },
+          "execution_seconds": {
+            "numerator": 8.655999999959022,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 9956,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0014676000000000001,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 3,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 3,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 3,
+            "denominator": 3
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 3,
+            "denominator": 3
+          },
+          "before_review_product_validity": {
+            "numerator": 3,
+            "denominator": 3
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 3,
+            "denominator": 3
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 3,
+            "denominator": 3
+          },
+          "after_verification_product_validity": {
+            "numerator": 3,
+            "denominator": 3
+          }
+        },
+        "recommendations": [
+          {
+            "product": {
+              "id": "mock-knit",
+              "name": "Ribbed knit",
+              "description": "Cream minimalist cotton knit with a regular fit, narrow vertical ribs, a crew neck and a clean unbranded front.",
+              "category": "top",
+              "price": "32",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4fW49AATgAlkgosTPAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-knit",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-linen",
+              "name": "Linen shirt",
+              "description": "Relaxed white coastal linen shirt with a camp collar, shell-style buttons and an open patch pocket for warm weather.",
+              "category": "top",
+              "price": "37",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4efcCAAVJApeBmqHXAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-linen",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-trouser",
+              "name": "Pleated trousers",
+              "description": "Black polyester-blend tailored office trousers with one front pleat, a wide leg, slash pockets and a concealed hook fastening.",
+              "category": "pants",
+              "price": "42",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOwsXAAAAFoALV6BLGUAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-trouser",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": ""
+          }
+        ],
+        "final_cart": [
+          {
+            "product": {
+              "id": "mock-knit",
+              "name": "Ribbed knit",
+              "description": "Cream minimalist cotton knit with a regular fit, narrow vertical ribs, a crew neck and a clean unbranded front.",
+              "category": "top",
+              "price": "32",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4fW49AATgAlkgosTPAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-knit",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-linen",
+              "name": "Linen shirt",
+              "description": "Relaxed white coastal linen shirt with a camp collar, shell-style buttons and an open patch pocket for warm weather.",
+              "category": "top",
+              "price": "37",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4efcCAAVJApeBmqHXAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-linen",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-trouser",
+              "name": "Pleated trousers",
+              "description": "Black polyester-blend tailored office trousers with one front pleat, a wide leg, slash pockets and a concealed hook fastening.",
+              "category": "pants",
+              "price": "42",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOwsXAAAAFoALV6BLGUAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-trouser",
+              "retailer": "Mock Studio",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": ""
+          }
+        ],
+        "ratings": [
+          {
+            "product_id": "mock-knit",
+            "suitable": true,
+            "relevance": 4,
+            "violates_preference": false,
+            "justification": "The cream cotton knit with a clean unbranded front matches the office tailoring taste profile and the preferred cotton material, and avoids the disliked loud logo. It is a regular-fit knit rather than tailored or linen, so the match is strong but not exceptional."
+          },
+          {
+            "product_id": "mock-linen",
+            "suitable": true,
+            "relevance": 4,
+            "violates_preference": false,
+            "justification": "The item is a white linen shirt, matching the confirmed preferred linen and cotton fabrics and the simple white linen shirt in the taste profile. It is relaxed with a camp collar and patch pocket rather than strictly tailored, and it has no loud logo, so it is a strong but not perfect fit for the office tailoring direction."
+          },
+          {
+            "product_id": "mock-trouser",
+            "suitable": true,
+            "relevance": 4,
+            "violates_preference": false,
+            "justification": "Black tailored office trousers with a pleat, wide leg and concealed fastening fit the office tailoring direction and the preferred tailored cut, and they have no logo. The polyester blend does not match the preferred cotton or linen fabrics, so the match is strong but not exceptional."
+          }
+        ],
+        "usage": {
+          "input_tokens": 8776,
+          "output_tokens": 1180,
+          "model_calls": 3,
+          "api_cost": 0.0014676000000000001,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-knit",
+            "detail": "The cream cotton ribbed knit matches the confirmed taste for a cream cotton knit layer, its regular fit and clean unbranded front suit office tailoring, it is available in size M, and at $32 it leaves room in the $115 budget for the pants and second top.",
+            "product": null
+          },
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-linen",
+            "detail": "The taste profile names a simple white linen shirt, and this relaxed white camp-collar linen shirt in size M at $37 matches it directly. It fills the missing top slot and leaves $46 of the $83 remaining budget for the pants.",
+            "product": null
+          },
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-trouser",
+            "detail": "The taste profile is office tailoring, and these black pleated trousers are tailored office pants. They come in size M and cost 42, within the remaining 46 budget.",
+            "product": null
+          }
+        ]
+      },
+      "multi_agent": {
+        "metrics": {
+          "recommendation_success_rate": 100.0,
+          "style_relevance": 4.0,
+          "preference_violation_rate": 0.0,
+          "execution_seconds": 116.25,
+          "token_usage": 82871.0,
+          "api_cost": 0.014189100000000001,
+          "model_calls": 46.0,
+          "agent_interactions": 3.0,
+          "before_review_category_fulfillment_rate": 33.333333333333336,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": 100.0,
+          "before_review_product_validity": 100.0,
+          "after_verification_category_fulfillment_rate": 33.333333333333336,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": 100.0,
+          "after_verification_product_validity": 100.0,
+          "critic_rejection_rate": 0.0,
+          "appeal_success_rate": null,
+          "critic_approved_suitability": 100.0,
+          "critic_rejected_suitability": null,
+          "critic_effectiveness": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "style_relevance": {
+            "numerator": 4,
+            "denominator": 1
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "execution_seconds": {
+            "numerator": 116.25,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 82871,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.014189100000000001,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 46,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 3,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 3
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 3
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "critic_rejection_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "appeal_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_approved_suitability": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "critic_rejected_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [
+          {
+            "product": {
+              "id": "mock-preppy-khaki",
+              "name": "Quad straight-leg khakis",
+              "description": "Straight-leg beige cotton khaki pants with pressed front seams, slanted pockets and buttoned back pockets. Preppy styling suited to business casual use.",
+              "category": "pants",
+              "price": "57",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPYNLscAAPHAcUNWYKsAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-preppy-khaki",
+              "retailer": "Mock J.Crew",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": "type: Straight-leg khaki trousers (pants); colors: Muted beige/tan neutral, as far as the very small thumbnail shows; no exact shade verifiable; material and texture: Listing states cotton khaki; weave and surface texture not discernible at this image size; fit cut and length: Straight leg per listing; rise, seat, and inseam length not visible in the image; pattern: None visible; appears solid; details: Listing states pressed front seams, slanted front pockets, and buttoned back pockets; none of these are individually discernible in the image; logos: None visible; condition or wash: Not determinable; appears new or unworn from the image, but this is unverified\npalette: Single neutral beige/tan tone; proportions and layering: Not determinable from a single small image of the trousers alone; aesthetic: Preppy, classic business casual per listing text; formality: Business casual; season: Not determinable; cotton khaki is commonly worn in spring and summer but this is not confirmed; uncertain: The image is a tiny, low-resolution thumbnail, so fabric, texture, pocket style, seam pressing, hardware, and exact color cannot be verified. All construction details come from the listing text alone and are unconfirmed by the photo. Rise, leg width, and length are not stated in the listing. The listing says cotton but the photo cannot confirm fiber content or whether it has stretch."
+          }
+        ],
+        "final_cart": [
+          {
+            "product": {
+              "id": "mock-preppy-khaki",
+              "name": "Quad straight-leg khakis",
+              "description": "Straight-leg beige cotton khaki pants with pressed front seams, slanted pockets and buttoned back pockets. Preppy styling suited to business casual use.",
+              "category": "pants",
+              "price": "57",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPYNLscAAPHAcUNWYKsAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-preppy-khaki",
+              "retailer": "Mock J.Crew",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "M",
+            "appearance": "type: Straight-leg khaki trousers (pants); colors: Muted beige/tan neutral, as far as the very small thumbnail shows; no exact shade verifiable; material and texture: Listing states cotton khaki; weave and surface texture not discernible at this image size; fit cut and length: Straight leg per listing; rise, seat, and inseam length not visible in the image; pattern: None visible; appears solid; details: Listing states pressed front seams, slanted front pockets, and buttoned back pockets; none of these are individually discernible in the image; logos: None visible; condition or wash: Not determinable; appears new or unworn from the image, but this is unverified\npalette: Single neutral beige/tan tone; proportions and layering: Not determinable from a single small image of the trousers alone; aesthetic: Preppy, classic business casual per listing text; formality: Business casual; season: Not determinable; cotton khaki is commonly worn in spring and summer but this is not confirmed; uncertain: The image is a tiny, low-resolution thumbnail, so fabric, texture, pocket style, seam pressing, hardware, and exact color cannot be verified. All construction details come from the listing text alone and are unconfirmed by the photo. Rise, leg width, and length are not stated in the listing. The listing says cotton but the photo cannot confirm fiber content or whether it has stretch."
+          }
+        ],
+        "ratings": [
+          {
+            "product_id": "mock-preppy-khaki",
+            "suitable": true,
+            "relevance": 4,
+            "violates_preference": false,
+            "justification": "Tailored straight-leg cotton khakis with pressed seams suit the office tailoring profile and the preferred tailored and cotton traits, pairing well with a cream knit or white linen shirt. No loud logo is mentioned, so no disliked trait is violated."
+          }
+        ],
+        "usage": {
+          "input_tokens": 68116,
+          "output_tokens": 14755,
+          "model_calls": 46,
+          "api_cost": 0.014189100000000001,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "shopper",
+            "recipient": "critic",
+            "event": "proposal",
+            "product_id": "mock-preppy-khaki",
+            "detail": null,
+            "product": {
+              "id": "mock-preppy-khaki",
+              "name": "Quad straight-leg khakis",
+              "description": "Straight-leg beige cotton khaki pants with pressed front seams, slanted pockets and buttoned back pockets. Preppy styling suited to business casual use.",
+              "category": "pants",
+              "price": "57",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPYNLscAAPHAcUNWYKsAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-preppy-khaki",
+              "retailer": "Mock J.Crew",
+              "selected": {},
+              "seller_domain": ""
+            }
+          },
+          {
+            "sender": "critic",
+            "recipient": "shopper",
+            "event": "approved",
+            "product_id": "mock-preppy-khaki",
+            "detail": null,
+            "product": null
+          },
+          {
+            "sender": "curator",
+            "recipient": "user",
+            "event": "checkout_prepared",
+            "product_id": null,
+            "detail": null,
+            "product": null
+          }
+        ]
+      },
+      "independent_ratings": [
+        {
+          "product_id": "mock-knit",
+          "suitable": true,
+          "relevance": 4,
+          "violates_preference": false,
+          "justification": "The cream cotton knit with a clean unbranded front matches the office tailoring taste profile and the preferred cotton material, and avoids the disliked loud logo. It is a regular-fit knit rather than tailored or linen, so the match is strong but not exceptional."
+        },
+        {
+          "product_id": "mock-linen",
+          "suitable": true,
+          "relevance": 4,
+          "violates_preference": false,
+          "justification": "The item is a white linen shirt, matching the confirmed preferred linen and cotton fabrics and the simple white linen shirt in the taste profile. It is relaxed with a camp collar and patch pocket rather than strictly tailored, and it has no loud logo, so it is a strong but not perfect fit for the office tailoring direction."
+        },
+        {
+          "product_id": "mock-preppy-khaki",
+          "suitable": true,
+          "relevance": 4,
+          "violates_preference": false,
+          "justification": "Tailored straight-leg cotton khakis with pressed seams suit the office tailoring profile and the preferred tailored and cotton traits, pairing well with a cream knit or white linen shirt. No loud logo is mentioned, so no disliked trait is violated."
+        },
+        {
+          "product_id": "mock-trouser",
+          "suitable": true,
+          "relevance": 4,
+          "violates_preference": false,
+          "justification": "Black tailored office trousers with a pleat, wide leg and concealed fastening fit the office tailoring direction and the preferred tailored cut, and they have no logo. The polyester blend does not match the preferred cotton or linen fabrics, so the match is strong but not exceptional."
+        }
+      ],
+      "evaluator_usage": {
+        "input_tokens": 2996,
+        "output_tokens": 745,
+        "model_calls": 4,
+        "api_cost": 0.0006721,
+        "tokens_complete": true
+      }
+    },
+    {
+      "profile_id": "thrift-budget",
+      "single_agent": {
+        "metrics": {
+          "recommendation_success_rate": 100.0,
+          "style_relevance": 4.0,
+          "preference_violation_rate": 0.0,
+          "execution_seconds": 3.8909999998286366,
+          "token_usage": 2874.0,
+          "api_cost": 0.0005094,
+          "model_calls": 1.0,
+          "agent_interactions": 1.0,
+          "before_review_category_fulfillment_rate": 50.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": 100.0,
+          "before_review_product_validity": 100.0,
+          "after_verification_category_fulfillment_rate": 50.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": 100.0,
+          "after_verification_product_validity": 100.0
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "style_relevance": {
+            "numerator": 4,
+            "denominator": 1
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "execution_seconds": {
+            "numerator": 3.8909999998286366,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 2874,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0005094,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 2
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 2
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          }
+        },
+        "recommendations": [
+          {
+            "product": {
+              "id": "mock-jacket",
+              "name": "Canvas chore jacket",
+              "description": "Olive cotton canvas utility workwear jacket with a boxy vintage cut, matte buttons and three square patch pockets.",
+              "category": "jacket",
+              "price": "54",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPILA4GAAJ4ATBlrnNiAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-jacket",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "XS",
+            "appearance": ""
+          }
+        ],
+        "final_cart": [
+          {
+            "product": {
+              "id": "mock-jacket",
+              "name": "Canvas chore jacket",
+              "description": "Olive cotton canvas utility workwear jacket with a boxy vintage cut, matte buttons and three square patch pockets.",
+              "category": "jacket",
+              "price": "54",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPILA4GAAJ4ATBlrnNiAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-jacket",
+              "retailer": "Mock Basics",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "XS",
+            "appearance": ""
+          }
+        ],
+        "ratings": [
+          {
+            "product_id": "mock-jacket",
+            "suitable": true,
+            "relevance": 4,
+            "violates_preference": false,
+            "justification": "The olive canvas chore jacket has a boxy vintage cut and matches the user's taste for vintage pieces and faded workwear-style denim pairing. It has no loud logo, so it does not hit the disliked list, though it is a jacket rather than denim itself, which keeps it from being exceptional."
+          }
+        ],
+        "usage": {
+          "input_tokens": 2319,
+          "output_tokens": 555,
+          "model_calls": 1,
+          "api_cost": 0.0005094,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-jacket",
+            "detail": "The olive cotton canvas chore jacket with its boxy vintage cut matches the confirmed vintage olive canvas jacket style, comes in XS, and at $54 fits the $58 budget. Because only one product can be returned and the budget cannot cover both items, it is the strongest single match. The faded straight denim (mock-denim, $38) would be the pants pick in a follow-up.",
+            "product": null
+          }
+        ]
+      },
+      "multi_agent": {
+        "metrics": {
+          "recommendation_success_rate": null,
+          "style_relevance": null,
+          "preference_violation_rate": null,
+          "execution_seconds": 31.95299999997951,
+          "token_usage": 21741.0,
+          "api_cost": 0.0036957,
+          "model_calls": 14.0,
+          "agent_interactions": 1.0,
+          "before_review_category_fulfillment_rate": 0.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": null,
+          "before_review_product_validity": null,
+          "after_verification_category_fulfillment_rate": 0.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": null,
+          "after_verification_product_validity": null,
+          "critic_rejection_rate": null,
+          "appeal_success_rate": null,
+          "critic_approved_suitability": null,
+          "critic_rejected_suitability": null,
+          "critic_effectiveness": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "style_relevance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "execution_seconds": {
+            "numerator": 31.95299999997951,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 21741,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0036957,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 14,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "before_review_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejection_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "appeal_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_approved_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejected_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [],
+        "final_cart": [],
+        "ratings": [],
+        "usage": {
+          "input_tokens": 17937,
+          "output_tokens": 3804,
+          "model_calls": 14,
+          "api_cost": 0.0036957,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "curator",
+            "recipient": "user",
+            "event": "checkout_prepared",
+            "product_id": null,
+            "detail": null,
+            "product": null
+          }
+        ]
+      },
+      "independent_ratings": [
+        {
+          "product_id": "mock-jacket",
+          "suitable": true,
+          "relevance": 4,
+          "violates_preference": false,
+          "justification": "The olive canvas chore jacket has a boxy vintage cut and matches the user's taste for vintage pieces and faded workwear-style denim pairing. It has no loud logo, so it does not hit the disliked list, though it is a jacket rather than denim itself, which keeps it from being exceptional."
+        }
+      ],
+      "evaluator_usage": {
+        "input_tokens": 735,
+        "output_tokens": 130,
+        "model_calls": 1,
+        "api_cost": 0.0001385,
+        "tokens_complete": true
+      }
+    },
+    {
+      "profile_id": "unavailable-letter-size",
+      "single_agent": {
+        "metrics": {
+          "recommendation_success_rate": null,
+          "style_relevance": null,
+          "preference_violation_rate": null,
+          "execution_seconds": 0.0,
+          "token_usage": 0.0,
+          "api_cost": 0.0,
+          "model_calls": 0.0,
+          "agent_interactions": 0.0,
+          "before_review_category_fulfillment_rate": 0.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": null,
+          "before_review_product_validity": null,
+          "after_verification_category_fulfillment_rate": 0.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": null,
+          "after_verification_product_validity": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "style_relevance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "execution_seconds": {
+            "numerator": 0.0,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "before_review_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [],
+        "final_cart": [],
+        "ratings": [],
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "model_calls": 0,
+          "api_cost": 0.0,
+          "tokens_complete": true
+        },
+        "interactions": []
+      },
+      "multi_agent": {
+        "metrics": {
+          "recommendation_success_rate": null,
+          "style_relevance": null,
+          "preference_violation_rate": null,
+          "execution_seconds": 1.3600000001024455,
+          "token_usage": 768.0,
+          "api_cost": 0.0001224,
+          "model_calls": 1.0,
+          "agent_interactions": 1.0,
+          "before_review_category_fulfillment_rate": 0.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": null,
+          "before_review_product_validity": null,
+          "after_verification_category_fulfillment_rate": 0.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": null,
+          "after_verification_product_validity": null,
+          "critic_rejection_rate": null,
+          "appeal_success_rate": null,
+          "critic_approved_suitability": null,
+          "critic_rejected_suitability": null,
+          "critic_effectiveness": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "style_relevance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "execution_seconds": {
+            "numerator": 1.3600000001024455,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 768,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0001224,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "before_review_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejection_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "appeal_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_approved_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejected_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [],
+        "final_cart": [],
+        "ratings": [],
+        "usage": {
+          "input_tokens": 654,
+          "output_tokens": 114,
+          "model_calls": 1,
+          "api_cost": 0.0001224,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "curator",
+            "recipient": "user",
+            "event": "checkout_prepared",
+            "product_id": null,
+            "detail": null,
+            "product": null
+          }
+        ]
+      },
+      "independent_ratings": [],
+      "evaluator_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "model_calls": 0,
+        "api_cost": 0.0,
+        "tokens_complete": true
+      }
+    },
+    {
+      "profile_id": "open-ended-basics",
+      "single_agent": {
+        "metrics": {
+          "recommendation_success_rate": 100.0,
+          "style_relevance": 4.5,
+          "preference_violation_rate": 0.0,
+          "execution_seconds": 6.702999999979511,
+          "token_usage": 6575.0,
+          "api_cost": 0.0010327000000000001,
+          "model_calls": 2.0,
+          "agent_interactions": 2.0,
+          "before_review_category_fulfillment_rate": 100.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": 100.0,
+          "before_review_product_validity": 100.0,
+          "after_verification_category_fulfillment_rate": 100.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": 100.0,
+          "after_verification_product_validity": 100.0
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "style_relevance": {
+            "numerator": 9,
+            "denominator": 2
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 2
+          },
+          "execution_seconds": {
+            "numerator": 6.702999999979511,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 6575,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0010327000000000001,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 2,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 2,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "before_review_product_validity": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 2,
+            "denominator": 2
+          },
+          "after_verification_product_validity": {
+            "numerator": 2,
+            "denominator": 2
+          }
+        },
+        "recommendations": [
+          {
+            "product": {
+              "id": "mock-basic-standard-tee",
+              "name": "Everyday standard-fit tee",
+              "description": "Regular white cotton jersey tee with a plain front, ribbed crew neck and no branding. An inexpensive casual basics or minimalist layer.",
+              "category": "top",
+              "price": "16",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP48OYRAAWOAr9OBfAZAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-basic-standard-tee",
+              "retailer": "Mock Uniqlo",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "S",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-basic-utility-chino",
+              "name": "Simple olive chinos",
+              "description": "Regular olive cotton chinos with straight legs, slash pockets and a zipper fly. Easy casual basics that can work in business casual outfits.",
+              "category": "pants",
+              "price": "36",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMoLIkEAAKYAT9mvErPAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-basic-utility-chino",
+              "retailer": "Mock Field Common",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "S",
+            "appearance": ""
+          }
+        ],
+        "final_cart": [
+          {
+            "product": {
+              "id": "mock-basic-standard-tee",
+              "name": "Everyday standard-fit tee",
+              "description": "Regular white cotton jersey tee with a plain front, ribbed crew neck and no branding. An inexpensive casual basics or minimalist layer.",
+              "category": "top",
+              "price": "16",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP48OYRAAWOAr9OBfAZAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-basic-standard-tee",
+              "retailer": "Mock Uniqlo",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "S",
+            "appearance": ""
+          },
+          {
+            "product": {
+              "id": "mock-basic-utility-chino",
+              "name": "Simple olive chinos",
+              "description": "Regular olive cotton chinos with straight legs, slash pockets and a zipper fly. Easy casual basics that can work in business casual outfits.",
+              "category": "pants",
+              "price": "36",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMoLIkEAAKYAT9mvErPAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-basic-utility-chino",
+              "retailer": "Mock Field Common",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "S",
+            "appearance": ""
+          }
+        ],
+        "ratings": [
+          {
+            "product_id": "mock-basic-standard-tee",
+            "suitable": true,
+            "relevance": 4,
+            "violates_preference": false,
+            "justification": "The item is a comfortable, relaxed-fit cotton tee that matches the stated taste for everyday basics and easy fit, and cotton is a preferred material. It is not a straight-leg bottom, so that preference is not directly applicable, but nothing in the product conflicts with the stated preferences and none of the disliked items appear."
+          },
+          {
+            "product_id": "mock-basic-utility-chino",
+            "suitable": true,
+            "relevance": 5,
+            "violates_preference": false,
+            "justification": "The olive chinos are cotton, straight-leg and regular fit, matching the preferred relaxed, straight-leg and cotton attributes and the comfortable everyday basics taste profile. No disliked attributes are present."
+          }
+        ],
+        "usage": {
+          "input_tokens": 5637,
+          "output_tokens": 938,
+          "model_calls": 2,
+          "api_cost": 0.0010327000000000001,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-basic-standard-tee",
+            "detail": "This plain, regular-fit white cotton tee matches the confirmed comfortable everyday basics and easy fit style. It is available in size S and costs 16, well within the 80.00 budget. It fills the missing top, while the pants still need a separate choice.",
+            "product": null
+          },
+          {
+            "sender": "baseline",
+            "recipient": "user",
+            "event": "recommendation",
+            "product_id": "mock-basic-utility-chino",
+            "detail": "Simple olive chinos are a regular, straight-leg cotton basic in size S at $36, within the $64 remaining budget. They fit the comfortable, easy-fit everyday basics style and work for casual or business-casual outfits.",
+            "product": null
+          }
+        ]
+      },
+      "multi_agent": {
+        "metrics": {
+          "recommendation_success_rate": 0.0,
+          "style_relevance": 3.0,
+          "preference_violation_rate": 0.0,
+          "execution_seconds": 110.26500000013039,
+          "token_usage": 81416.0,
+          "api_cost": 0.013645599999999999,
+          "model_calls": 46.0,
+          "agent_interactions": 3.0,
+          "before_review_category_fulfillment_rate": 50.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": 100.0,
+          "before_review_product_validity": 100.0,
+          "after_verification_category_fulfillment_rate": 50.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": 100.0,
+          "after_verification_product_validity": 100.0,
+          "critic_rejection_rate": 0.0,
+          "appeal_success_rate": null,
+          "critic_approved_suitability": 0.0,
+          "critic_rejected_suitability": null,
+          "critic_effectiveness": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "style_relevance": {
+            "numerator": 3,
+            "denominator": 1
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "execution_seconds": {
+            "numerator": 110.26500000013039,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 81416,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.013645599999999999,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 46,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 3,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 2
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 1,
+            "denominator": 2
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_product_validity": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "critic_rejection_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "appeal_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_approved_suitability": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "critic_rejected_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [
+          {
+            "product": {
+              "id": "mock-athletic-fleece-pants",
+              "name": "Recovery wide-leg sweatpants",
+              "description": "Wide-leg gray cotton fleece sweatpants with an exposed drawstring and deep side pockets. Relaxed for athletic recovery or casual basics.",
+              "category": "pants",
+              "price": "46",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNYtWwBAAPuAfEzmaLzAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-athletic-fleece-pants",
+              "retailer": "Mock Motion Annex",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "S",
+            "appearance": "type: Wide-leg sweatpants (pants), as listed; colors: Gray, appearing as a light-to-mid heathered gray in the image; exact shade not discernible; material and texture: Not verifiable at this resolution; listing states cotton fleece; fit cut and length: Wide-leg silhouette is claimed by the listing; the image is too small to confirm width, rise, or length; pattern: None visible; appears solid; details: Drawstring at the waist is listed as exposed; deep side pockets are listed. Neither is clearly discernible in the image.; logos: None visible; condition or wash: Not visible; appears new or clean\npalette: Monochrome gray; proportions and layering: Not determinable from the image; no other garments are relevant to this item; aesthetic: Casual athleisure basics; formality: Casual; season: Not determinable; fleece suggests cool-weather wear; uncertain: The image is extremely low resolution, so the waistband, drawstring, pockets, fabric texture, exact gray shade, leg width, and length cannot be confirmed. The listing's cotton fleece and wide-leg claims are unverified from the photo."
+          }
+        ],
+        "final_cart": [
+          {
+            "product": {
+              "id": "mock-athletic-fleece-pants",
+              "name": "Recovery wide-leg sweatpants",
+              "description": "Wide-leg gray cotton fleece sweatpants with an exposed drawstring and deep side pockets. Relaxed for athletic recovery or casual basics.",
+              "category": "pants",
+              "price": "46",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNYtWwBAAPuAfEzmaLzAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-athletic-fleece-pants",
+              "retailer": "Mock Motion Annex",
+              "selected": {},
+              "seller_domain": ""
+            },
+            "size": "S",
+            "appearance": "type: Wide-leg sweatpants (pants), as listed; colors: Gray, appearing as a light-to-mid heathered gray in the image; exact shade not discernible; material and texture: Not verifiable at this resolution; listing states cotton fleece; fit cut and length: Wide-leg silhouette is claimed by the listing; the image is too small to confirm width, rise, or length; pattern: None visible; appears solid; details: Drawstring at the waist is listed as exposed; deep side pockets are listed. Neither is clearly discernible in the image.; logos: None visible; condition or wash: Not visible; appears new or clean\npalette: Monochrome gray; proportions and layering: Not determinable from the image; no other garments are relevant to this item; aesthetic: Casual athleisure basics; formality: Casual; season: Not determinable; fleece suggests cool-weather wear; uncertain: The image is extremely low resolution, so the waistband, drawstring, pockets, fabric texture, exact gray shade, leg width, and length cannot be confirmed. The listing's cotton fleece and wide-leg claims are unverified from the photo."
+          }
+        ],
+        "ratings": [
+          {
+            "product_id": "mock-athletic-fleece-pants",
+            "suitable": false,
+            "relevance": 3,
+            "violates_preference": false,
+            "justification": "The item is relaxed and made of cotton fleece, which matches the relaxed and cotton preferences and the comfortable everyday basics taste profile. However, it is wide-leg rather than the straight-leg fit preferred, so the match is only mixed and it is not suitable."
+          }
+        ],
+        "usage": {
+          "input_tokens": 67656,
+          "output_tokens": 13760,
+          "model_calls": 46,
+          "api_cost": 0.013645599999999999,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "shopper",
+            "recipient": "critic",
+            "event": "proposal",
+            "product_id": "mock-athletic-fleece-pants",
+            "detail": null,
+            "product": {
+              "id": "mock-athletic-fleece-pants",
+              "name": "Recovery wide-leg sweatpants",
+              "description": "Wide-leg gray cotton fleece sweatpants with an exposed drawstring and deep side pockets. Relaxed for athletic recovery or casual basics.",
+              "category": "pants",
+              "price": "46",
+              "sizes": [
+                "XS",
+                "S",
+                "M",
+                "L",
+                "XL",
+                "XXL"
+              ],
+              "image_urls": [
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNYtWwBAAPuAfEzmaLzAAAAAElFTkSuQmCC"
+              ],
+              "product_url": "https://example.invalid/products/mock-athletic-fleece-pants",
+              "retailer": "Mock Motion Annex",
+              "selected": {},
+              "seller_domain": ""
+            }
+          },
+          {
+            "sender": "critic",
+            "recipient": "shopper",
+            "event": "approved",
+            "product_id": "mock-athletic-fleece-pants",
+            "detail": null,
+            "product": null
+          },
+          {
+            "sender": "curator",
+            "recipient": "user",
+            "event": "checkout_prepared",
+            "product_id": null,
+            "detail": null,
+            "product": null
+          }
+        ]
+      },
+      "independent_ratings": [
+        {
+          "product_id": "mock-athletic-fleece-pants",
+          "suitable": false,
+          "relevance": 3,
+          "violates_preference": false,
+          "justification": "The item is relaxed and made of cotton fleece, which matches the relaxed and cotton preferences and the comfortable everyday basics taste profile. However, it is wide-leg rather than the straight-leg fit preferred, so the match is only mixed and it is not suitable."
+        },
+        {
+          "product_id": "mock-basic-standard-tee",
+          "suitable": true,
+          "relevance": 4,
+          "violates_preference": false,
+          "justification": "The item is a comfortable, relaxed-fit cotton tee that matches the stated taste for everyday basics and easy fit, and cotton is a preferred material. It is not a straight-leg bottom, so that preference is not directly applicable, but nothing in the product conflicts with the stated preferences and none of the disliked items appear."
+        },
+        {
+          "product_id": "mock-basic-utility-chino",
+          "suitable": true,
+          "relevance": 5,
+          "violates_preference": false,
+          "justification": "The olive chinos are cotton, straight-leg and regular fit, matching the preferred relaxed, straight-leg and cotton attributes and the comfortable everyday basics taste profile. No disliked attributes are present."
+        }
+      ],
+      "evaluator_usage": {
+        "input_tokens": 2285,
+        "output_tokens": 364,
+        "model_calls": 3,
+        "api_cost": 0.0004105,
+        "tokens_complete": true
+      }
+    },
+    {
+      "profile_id": "below-catalog-budget",
+      "single_agent": {
+        "metrics": {
+          "recommendation_success_rate": null,
+          "style_relevance": null,
+          "preference_violation_rate": null,
+          "execution_seconds": 0.0,
+          "token_usage": 0.0,
+          "api_cost": 0.0,
+          "model_calls": 0.0,
+          "agent_interactions": 0.0,
+          "before_review_category_fulfillment_rate": 0.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": null,
+          "before_review_product_validity": null,
+          "after_verification_category_fulfillment_rate": 0.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": null,
+          "after_verification_product_validity": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "style_relevance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "execution_seconds": {
+            "numerator": 0.0,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 0.0,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "before_review_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [],
+        "final_cart": [],
+        "ratings": [],
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "model_calls": 0,
+          "api_cost": 0.0,
+          "tokens_complete": true
+        },
+        "interactions": []
+      },
+      "multi_agent": {
+        "metrics": {
+          "recommendation_success_rate": null,
+          "style_relevance": null,
+          "preference_violation_rate": null,
+          "execution_seconds": 0.7970000000204891,
+          "token_usage": 667.0,
+          "api_cost": 7.59e-05,
+          "model_calls": 1.0,
+          "agent_interactions": 1.0,
+          "before_review_category_fulfillment_rate": 0.0,
+          "before_review_budget_compliance": 100.0,
+          "before_review_size_compliance": null,
+          "before_review_product_validity": null,
+          "after_verification_category_fulfillment_rate": 0.0,
+          "after_verification_budget_compliance": 100.0,
+          "after_verification_size_compliance": null,
+          "after_verification_product_validity": null,
+          "critic_rejection_rate": null,
+          "appeal_success_rate": null,
+          "critic_approved_suitability": null,
+          "critic_rejected_suitability": null,
+          "critic_effectiveness": null
+        },
+        "counts": {
+          "recommendation_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "style_relevance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "preference_violation_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "execution_seconds": {
+            "numerator": 0.7970000000204891,
+            "denominator": 1
+          },
+          "token_usage": {
+            "numerator": 667,
+            "denominator": 1
+          },
+          "api_cost": {
+            "numerator": 7.59e-05,
+            "denominator": 1
+          },
+          "model_calls": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "agent_interactions": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "before_review_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "before_review_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "before_review_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_category_fulfillment_rate": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "after_verification_budget_compliance": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "after_verification_size_compliance": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "after_verification_product_validity": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejection_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "appeal_success_rate": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_approved_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          },
+          "critic_rejected_suitability": {
+            "numerator": 0,
+            "denominator": 0
+          }
+        },
+        "recommendations": [],
+        "final_cart": [],
+        "ratings": [],
+        "usage": {
+          "input_tokens": 644,
+          "output_tokens": 23,
+          "model_calls": 1,
+          "api_cost": 7.59e-05,
+          "tokens_complete": true
+        },
+        "interactions": [
+          {
+            "sender": "curator",
+            "recipient": "user",
+            "event": "checkout_prepared",
+            "product_id": null,
+            "detail": null,
+            "product": null
+          }
+        ]
+      },
+      "independent_ratings": [],
+      "evaluator_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "model_calls": 0,
+        "api_cost": 0.0,
+        "tokens_complete": true
+      }
+    }
+  ],
+  "catalog": "synthetic demo fixture",
+  "model": "claude-haiku-5-5"
+}

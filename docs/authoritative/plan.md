@@ -322,6 +322,24 @@ Both systems should use the same underlying model, user inputs, offline product
 catalog, and shopping constraints. Both should attempt to fulfill the same
 requested clothing categories and quantities.
 
+For each profile, generate one search query per requested category and reuse the
+queries for both systems and all repeats. Apply the same candidate retrieval
+rules to the slots still open in each system's cart. Both systems have the same
+attempt cap. A shopping turn counts once, including turns that yield no item or
+an item that fails review. After simulated verification, both systems remove
+the most expensive items first if they need to trim the cart to budget.
+
+Evaluation supports `--image-mode auto|on|off`. Auto enables product photos
+for a custom `--catalog` and disables them for the built-in synthetic swatches.
+The resolved setting applies to both recommendation systems and the independent
+judge. In image mode the baseline uses the same `vision.view_product` step as
+the Shopper: select from listing text, inspect the main photo once, and either
+keep its description or decline the item. Missing or unreadable photos skip the
+item in both systems. Declines and failures consume a shopping attempt; excluded
+products are not retried. The baseline remains one agent with no separate Critic.
+Record photo outcomes and mode in results, including failed inspection attempts.
+The same model session accounts for image calls, tokens and execution time.
+
 ### 12.3 Evaluation Dataset
 
 Evaluation will be performed offline to ensure repeatability and avoid
@@ -347,8 +365,9 @@ Specific dataset and catalog sources: **TBD**.
 
 | Metric | Measurement |
 |---|---|
-| Recommendation Success Rate | Percentage of recommended items judged suitable for the user's style. |
-| Style Relevance | Average style compatibility rating (1-5). |
+| Recommendation Success Rate | Percentage of requested slots filled with recommendations judged suitable for the user's style. This is the headline quality metric. |
+| Suitability Among Recommendations | Percentage of returned recommendations judged suitable for the user's style. |
+| Style Relevance | Average style compatibility rating (1-5) of returned recommendations. |
 | Preference Violation Rate | Percentage of items containing explicitly disliked features. |
 
 #### Constraint Satisfaction
@@ -382,15 +401,21 @@ are intended to help explain its behavior.
 
 ### 12.5 Metric Calculations
 
-- Success Rate = Suitable recommendations / Total recommendations * 100
+- Success Rate = Requested slots filled with suitable recommendations / Total requested slots * 100
+- Suitability Among Recommendations = Suitable recommendations / Total recommendations * 100
 - Preference Violation Rate = Items violating preferences / Total recommendations * 100
 - Category Fulfillment Rate = Fulfilled requested items / Total requested items * 100
 - Budget Compliance = Carts within budget / Total carts * 100
 - Size Compliance = Items available in requested size / Total recommendations * 100
 
-Category fulfillment should be capped at the requested quantity for each
-category. Empty carts receive zero fulfillment, and recommendation success
-rate is undefined rather than treated as 100%.
+Cap both category fulfillment and suitable slots at the requested quantity for
+each category. Empty carts receive zero fulfillment and zero success for a
+nonempty request. Suitability among recommendations and mean relevance are
+undefined when the cart is empty.
+
+Average each metric across repeats for a profile, then give each profile equal
+weight in the overall summary. Exclude undefined scores from averages and keep
+missing cost or token data visible as undefined.
 
 ### 12.6 Automated Testing
 
@@ -407,7 +432,12 @@ Implement a Python evaluation script that:
 6. Calculates objective metrics such as budget, size, and category
    compliance programmatically.
 7. Records execution time, token usage, and agent interactions.
-8. Aggregates results and exports them to JSON (`evaluation/results/comparison.json` by default) for analysis.
+8. Supports repeated paired runs on each profile and reports the range and
+   sample standard deviation of the per-profile and overall paired differences.
+   Reuse the evaluator's rating of the same product for a profile across repeats.
+9. Exports run details and aggregate results to JSON
+   (`evaluation/results/comparison.json` by default). Record the shared search
+   queries, attempt cap, attempts used, and stop reason.
 
 Recommendation quality should be evaluated before simulated user cart
 review, while final constraint satisfaction should also be measured

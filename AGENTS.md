@@ -27,4 +27,4 @@ The full tree is in `README.md` ("Repository layout"); keep it current when addi
 - `fashion/providers/`: new external integrations (Shop MCP, Serper, ...) go here, one file each.
 - `frontend/`: everything the browser loads.
 - `data/mock/`: fixtures.
-- `evaluation/results/`: evaluation output (JSON). Contents are git-ignored; the folder is kept via `.gitkeep`.
+- `evaluation/results/`: generated output is ignored by default. Specific checkpoint experiment reports and their README are allowlisted in `.gitignore`. Keep caches, temporary scripts, downloaded images, logs, previews and smoke-test output ignored. Document any newly preserved experiment in `evaluation/results/README.md`.

@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 from pydantic import Field
 
 from fashion.models.base import ImageInput, ModelError, ModelSession, style_text
-from fashion.core.schemas import InspirationImage, Name, Product, Record, StyleProfile, StyleReference
+from fashion.core.schemas import InspirationImage, Interaction, Name, Product, Record, StyleProfile, StyleReference
 
 
 Item = TypeVar("Item")
@@ -126,12 +126,19 @@ class ProductView(Record):
     description: ImageDescription | None = Field(description="Null when the item is declined.")
 
 
-def view_product(session: ModelSession, product: Product, style: StyleProfile, request: str) -> ProductView:
+def view_product(session: ModelSession, product: Product, style: StyleProfile, request: str,
+                 *, events: list[Interaction] | None = None, actor: str = "shopper") -> ProductView:
     """The Shopper's single look at an item. It describes the item or declines it."""
+    def record(view: ProductView, outcome: str) -> ProductView:
+        if events is not None:
+            events.append(Interaction(sender=actor, recipient=actor, event="photo_" + outcome,
+                                      product_id=product.id, detail=view.reason))
+        return view
+
     if not product.image_urls:
-        return ProductView(promising=False, reason="The listing has no photo.", description=None)
+        return record(ProductView(promising=False, reason="The listing has no photo.", description=None), "missing")
     try:
-        return session.ask(
+        view = session.ask(
             "view_product",
             "You are the Shopper. The listing looked promising. Now look at the photo and decide whether to "
             "recommend it. Decline with a null description if the photo does not fit the style or request. "
@@ -141,6 +148,7 @@ def view_product(session: ModelSession, product: Product, style: StyleProfile, r
             {"name": product.name, "category": product.category, "listing": product.description,
              "selected": product.selected, "request": request, **style_text(style)},
             [ImageInput(product.image_urls[0], "product")], ProductView)
+        return record(view, "accepted" if view.promising and view.description is not None else "declined")
     except (ModelError, ValueError) as exc:
         logging.warning("A product photo was skipped: %s (%s)", urlsplit(product.image_urls[0]).hostname, str(exc)[:200])
-        return ProductView(promising=False, reason="The photo could not be viewed.", description=None)
+        return record(ProductView(promising=False, reason="The photo could not be viewed.", description=None), "failed")
