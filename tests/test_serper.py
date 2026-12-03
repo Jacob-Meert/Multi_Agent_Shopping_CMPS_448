@@ -47,3 +47,10 @@ def test_failures_are_reported_without_the_key(response):
     with pytest.raises(ImageSearchError) as error:
         search(lambda request: response).search("olive", set())
     assert "secret" not in str(error.value)
+
+
+def test_plain_http_images_are_requested_over_https():
+    def handler(request):
+        return httpx.Response(200, json={"images": [{**result("a"), "imageUrl": "http://img.test/a.jpg"}]})
+
+    assert search(handler).search("q", set())[0].image_url == "https://img.test/a.jpg"

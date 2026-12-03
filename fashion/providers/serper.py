@@ -69,5 +69,7 @@ class SerperImageSearch:
         hosts = [_web_host(image), _web_host(source)]
         if not all(hosts) or any(map(_is_excluded, hosts)):
             return None
+        if image.startswith("http://"):  # Claude only downloads https images, so try the same host over https
+            image = "https://" + image.removeprefix("http://")
         return InspirationImage(image_url=image, source_url=source, caption=str(result.get("title") or ""),
                                 thumbnail_url=thumbnail if _web_host(thumbnail) else "")
