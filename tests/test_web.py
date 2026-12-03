@@ -3,7 +3,8 @@ from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from threading import Thread
 
-from fashion.api.server import ACTIVITIES, make_handler, progress
+from fashion.api.server import ACTIVITIES, goodbye, make_handler, progress
+from fashion.core.schemas import Message
 from fashion.core.config import Settings
 from fashion.demo import build_demo_graph
 
@@ -93,3 +94,9 @@ def test_no_op_steps_keep_the_previous_label():
     assert progress("view_photos", {"taste_profile": "", "inspiration_images": ["data:x"]}, settings)
     assert progress("sync_store_carts", {"cart": []}, settings) is None
     assert progress("sync_store_carts", {"cart": [], "proposed_count": 1}, settings, shopping=True)
+
+
+def test_the_finished_screen_never_echoes_the_users_message():
+    said = [Message(role="curator", text="Here is your cart."), Message(role="user", text="bye!")]
+    assert goodbye(said) == "Thanks for shopping! Your session has ended."
+    assert goodbye(said + [Message(role="curator", text="Enjoy!")]) == "Enjoy!"

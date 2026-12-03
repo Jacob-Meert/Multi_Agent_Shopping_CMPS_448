@@ -202,6 +202,7 @@ function cartGrid(cart, options = false) {
 
 function renderPrompt(prompt) {
   if (prompt.kind === "finished") {
+    boardPanel.hidden = true;
     heading("Session finished", prompt.message);
     screen.append(statusLine, errorLine, button("Start over", renderIntake));
     return;

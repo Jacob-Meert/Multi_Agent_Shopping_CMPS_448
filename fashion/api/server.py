@@ -66,6 +66,16 @@ def progress(node: str, state: dict, settings: Settings, shopping: bool = False)
     return {"type": "progress", "agent": agent, "message": message}
 
 
+def goodbye(messages: list) -> str:
+    """The Curator's last words this turn. Finishing without a message must not echo the user's own text."""
+    for message in reversed(messages):
+        if message.role == "user":
+            break
+        if message.role == "curator":
+            return message.text
+    return "Thanks for shopping! Your session has ended."
+
+
 def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
     # Serializing graph invocations prevents a stale browser submission from resuming twice.
     graph_lock = Lock()
@@ -134,7 +144,7 @@ def make_handler(graph, settings: Settings) -> type[BaseHTTPRequestHandler]:
                           "interrupt_id": pending.id, "prompt": pending.value})
                 else:
                     emit({"type": "result", "session_id": session_id, "prompt": {
-                        "kind": "finished", "message": snapshot.values["messages"][-1].text}})
+                        "kind": "finished", "message": goodbye(snapshot.values["messages"])}})
             except Exception:
                 logging.exception("Local workflow failed")
                 emit({"type": "error", "error": "The workflow failed. See the server console for details."})
