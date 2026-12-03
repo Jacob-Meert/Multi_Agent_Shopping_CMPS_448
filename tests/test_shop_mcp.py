@@ -83,3 +83,32 @@ def test_wrong_size_is_caught_when_verifying_and_failures_are_typed():
 def test_labels():
     assert [letter_size(label) for label in ("M", "Medium (M)", "medium", "X-Large", "32")] == ["M", "M", "M", "XL", None]
     assert category_id("Jackets") == "aa-1-10" and category_id("dresses") == "aa-1-4" and category_id("cape") is None
+
+
+def test_shirt_means_any_top_and_button_ups_stay_narrow():
+    assert category_id("shirt") == category_id("shirts") == category_id("top") == "aa-1-13"
+    assert category_id("button-up") == "aa-1-13-7" and category_id("tee") == category_id("t-shirt") == "aa-1-13-8"
+
+
+def test_the_offered_variant_matches_the_size_and_the_colour_in_the_title():
+    def variant(number, colour, size):
+        return {**item()["variants"][0], "id": f"v{number}",
+                "options": [{"name": "Color", "label": colour}, {"name": "Size", "label": size}]}
+
+    data = {**item(), "title": "BAGGY T-SHIRT - BLACK",
+            "variants": [variant(1, "Białe", "L"), variant(2, "Black", "M"), variant(3, "Black", "L")]}
+    [product] = shop({"products": [data]}, []).search(ProductQuery("t-shirt", "baggy t-shirt", "L"))
+    assert product.id == "v3" and product.selected == {"Color": "Black", "Size": "L"}
+
+
+def test_search_sends_store_category_colors_genders_and_intent():
+    calls = []
+    tool = shop({"products": [item(size="Large")]}, calls)
+    [product] = tool.search(ProductQuery("shirt", "baggy tee", "L", store_category="t-shirt", colors=("Black", "Navy"),
+                                         genders=("Male", "Unisex"), intent="baggy black and navy tees, menswear"))
+    catalog = calls[0][1]["catalog"]
+    assert catalog["filters"]["categories"] == ["aa-1-13-8"]
+    assert catalog["filters"]["attributes"] == [{"name": "Size", "values": ["L"]}, {"name": "Color", "values": ["Black", "Navy"]},
+                                                {"name": "Target gender", "values": ["Male", "Unisex"]}]
+    assert catalog["context"]["intent"] == "baggy black and navy tees, menswear" and catalog["context"]["currency"] == "USD"
+    assert product.category == "shirt"  # the cart slot, not the narrower store category

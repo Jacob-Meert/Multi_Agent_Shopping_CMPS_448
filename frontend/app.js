@@ -200,6 +200,21 @@ function cartGrid(cart, options = false) {
   return { grid, choices };
 }
 
+let cartBudget = null;
+
+function totalText(total) {
+  return "Cart total " + currency.format(total) + (cartBudget ? " of " + currency.format(cartBudget) : "") +
+    ", before shipping and tax";
+}
+
+// While shopping, items appear as the Critic approves them. Keep / remove returns when the trip ends.
+function showCart(cart, total) {
+  const section = screen.querySelector(".cart");
+  if (!section) return;
+  section.querySelector(".grid").replaceWith(cartGrid(cart).grid);
+  section.querySelector(".total").textContent = totalText(total);
+}
+
 function renderPrompt(prompt) {
   if (prompt.kind === "finished") {
     boardPanel.hidden = true;
@@ -225,8 +240,8 @@ function renderPrompt(prompt) {
   // conversation however long the cart gets.
   const cart = element("section", "", { class: "cart", "aria-label": "Cart" });
   const { grid, choices } = cartGrid(prompt.cart, true);
-  cart.append(element("h2", "Cart"), grid, element("p", "Cart total " + currency.format(prompt.total) +
-    (prompt.budget ? " of " + currency.format(prompt.budget) : "") + ", before shipping and tax", { class: "total" }));
+  cartBudget = prompt.budget;
+  cart.append(element("h2", "Cart"), grid, element("p", totalText(prompt.total), { class: "total" }));
   if (prompt.unsynced_stores.length) cart.append(element("p",
     "Not yet matched at " + prompt.unsynced_stores.join(", ") + ". It will be retried.", { class: "note" }));
   const missing = Object.entries(prompt.missing_categories);
@@ -323,6 +338,7 @@ async function request(path, body) {
         if (event.type === "progress") showStatus(event.agent, event.message);
         if (event.type === "inspiration") addToBoard(event.image);
         if (event.type === "message") addBubble(event.role, event.text);
+        if (event.type === "cart") showCart(event.cart, event.total);
         if (event.type === "error") throw new Error(event.error);
         if (event.type === "result") {
           sessionId = event.session_id;

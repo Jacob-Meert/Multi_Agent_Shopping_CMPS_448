@@ -246,6 +246,8 @@ def test_a_finished_trip_is_never_silent_even_if_the_curator_says_nothing():
     chat = Chat(agents=Agents(curator=Quiet(), shopper=eager, critic=harsh), settings=Settings(max_proposals_per_trip=3))
     chat.say("Go shopping")
     text = chat.prompt["messages"][-1]["text"]
+    report = next(m.text for m in reversed(chat.state["messages"]) if m.text.startswith("shop:"))
+    assert report.endswith("Recent Critic rejection reasons: No")
     assert chat.prompt["messages"][-1]["role"] == "curator"
     assert "I tried 3 items this trip" in text and "Nothing has been added" in text and "keep going" in text
 

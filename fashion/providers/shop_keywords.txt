@@ -1,0 +1,83 @@
+# Shop MCP search vocabulary: the words the agents may use when they search live stores.
+#
+# Values come from Shopify's product taxonomy (github.com/Shopify/product-taxonomy, dist/en/categories.txt
+# and dist/en/attribute_values.txt). The Curator names categories from [categories]; the Shopper picks a
+# narrower store category, colors, and genders from these lists. Code checks every pick against this file and
+# turns it into hard search filters, dropping anything not listed.
+#
+# Only add values that exist in the taxonomy. The store does not warn about an unknown value: "Navy Blue" as a
+# color returns unrelated products, and "Men" as a gender returns nothing.
+
+[categories]
+# word = Shopify category ID. Plurals ("jackets", "dresses") resolve to these words.
+# A category that is not listed is searched without a category filter.
+top = aa-1-13
+shirt = aa-1-13
+blouse = aa-1-13-1
+bodysuit = aa-1-13-2
+cardigan = aa-1-13-3
+corset top = aa-1-13-15
+hoodie = aa-1-13-13
+overshirt = aa-1-13-5
+polo = aa-1-13-6
+button-up = aa-1-13-7
+button-down = aa-1-13-7
+dress shirt = aa-1-13-7
+sweater = aa-1-13-12
+sweatshirt = aa-1-13-14
+t-shirt = aa-1-13-8
+tee = aa-1-13-8
+tank top = aa-1-13-9
+tunic = aa-1-13-11
+dress = aa-1-4
+outerwear = aa-1-10
+jacket = aa-1-10
+coat = aa-1-10
+vest = aa-1-10-6
+pants = aa-1-12
+cargo pants = aa-1-12-2
+chinos = aa-1-12-3
+jeans = aa-1-12-4
+joggers = aa-1-12-7
+leggings = aa-1-12-8
+trousers = aa-1-12-11
+shorts = aa-1-14
+denim shorts = aa-1-14-5
+cargo shorts = aa-1-14-2
+skirt = aa-1-15
+suit = aa-1-19
+shoes = aa-8
+sneakers = aa-8-8
+boots = aa-8-3
+sandals = aa-8-6
+heels = aa-8-10
+flats = aa-8-9
+
+[colors]
+# The store's Color filter. Map shades to the nearest one: charcoal -> Gray, cream or ivory -> White or Beige,
+# olive or sage -> Green, tan or camel -> Brown or Beige, burgundy -> Red, denim -> Blue.
+Beige
+Black
+Blue
+Bronze
+Brown
+Gold
+Gray
+Green
+Multicolor
+Navy
+Orange
+Pink
+Purple
+Red
+Rose gold
+Silver
+White
+Yellow
+
+[genders]
+# The store's Target gender filter. Menswear -> Male and Unisex; womenswear -> Female and Unisex.
+# Leave it empty when the user has not said.
+Male
+Female
+Unisex

@@ -4,6 +4,7 @@ from fashion.models.base import ModelSession, reference_text, style_text
 from fashion.core.schemas import CuratorTurn, InspirationImage, Name, Record, StyleProfile, StyleReference
 from fashion.core.schemas import UserInput
 from fashion.providers.images import ImageSearchTool
+from fashion.providers.keywords import VOCABULARY
 
 
 class TasteDescription(Record):
@@ -79,8 +80,10 @@ def take_turn(model: ModelSession, style: StyleProfile, context: dict[str, Any])
         "or after shopping. The budget is the total for the whole cart. Check budget and size in the context "
         "first, and never ask for one that is already recorded.\n"
         "shop: send the Shopper and Critic to fill the cart. Use when the user just pressed Go shopping, "
-        "or when style_confirmed is true and the user asks to shop or continue. Read the items, budget, and letter size from the conversation. Any clothing category is fine; "
-        "use a short singular name such as top, jacket, pants, jeans, dress, hoodie. Put specifics in request. "
+        "or when style_confirmed is true and the user asks to shop or continue. Read the items, budget, and letter size from the conversation. Name each category with a word from the store categories "
+        "below when one fits (live search filters by it), singular: shirt covers tees and button-ups, t-shirt "
+        "only tees. Put specifics in request in the user's words, including colors, fit, and menswear or "
+        "womenswear. "
         "Set items only for newly requested items; null continues the open request. If you do not know what "
         "to shop for, ask. Leave size null if the user has not given one. "
         "Budget is optional, so never block on it. budget is the user's total for the whole cart, including "
@@ -95,7 +98,10 @@ def take_turn(model: ModelSession, style: StyleProfile, context: dict[str, Any])
         "set_constraints, update_profile, remove_items, and remove_images). Never repeat or rephrase what you "
         "already told the user since their last message: after a search, say only what changed. "
         "After shopping, present the new cart. If shopping finished "
-        "with attempts_used, say how many items were tried and what is still missing, and offer to keep looking.",
+        "with attempts_used, say how many items were tried and what is still missing, and offer to keep looking. "
+        "The shop report lists recent Critic rejection reasons: use them to explain an empty or short cart, and when "
+        "they show the wrong kind of item (for example button-ups when the user wants tees), shop again with a "
+        "category and request that fix it.\n" + VOCABULARY.prompt_text().splitlines()[0],
         context,
         [],
         CuratorTurn,
