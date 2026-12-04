@@ -179,25 +179,24 @@ function renderIntake() {
   screen.append(statusLine, errorLine, form);
 }
 
-function cartGrid(cart, options = false) {
+function cartGrid(cart, onRemove = null) {
   const grid = element("div", "", { class: "grid" });
-  const choices = [];
   for (const { product, size } of cart) {
     const details = product.retailer + " · " + (Object.values(product.selected).join(" / ") || size || "size not set") + " · " + currency.format(product.price);
     const { container, body } = card(product.name, details);
     container.prepend(productPhotos(product));
-    if (product.description) body.append(element("p", product.description, { class: "note" }));
+    if (product.description) body.append(element("p", product.description, { class: "note cart-description" }));
     if (/^https?:\/\//i.test(product.product_url)) body.append(element("a", "View at " + product.retailer,
       { href: product.product_url, target: "_blank", rel: "noopener" }));
-    if (options) {
-      const input = select([["keep", "Keep"], ["remove", "Remove"]], "keep");
-      body.append(labelled("Cart selection", input));
-      choices.push({ id: product.id, input });
+    if (onRemove) {
+      const remove = button("Remove", () => onRemove(product.id), true);
+      remove.setAttribute("aria-label", "Remove " + product.name + " from cart");
+      body.append(remove);
     }
     grid.append(container);
   }
   if (!cart.length) grid.append(element("p", "Your cart is empty."));
-  return { grid, choices };
+  return { grid };
 }
 
 let cartBudget = null;
@@ -207,7 +206,7 @@ function totalText(total) {
     ", before shipping and tax";
 }
 
-// While shopping, items appear as the Critic approves them. Keep / remove returns when the trip ends.
+// While shopping, items appear as the Critic approves them. Remove buttons return when the trip ends.
 function showCart(cart, total) {
   const section = screen.querySelector(".cart");
   if (!section) return;
@@ -239,7 +238,12 @@ function renderPrompt(prompt) {
   // Chat, then the spinner and errors, then the message box, then the cart, so the box stays next to the
   // conversation however long the cart gets.
   const cart = element("section", "", { class: "cart", "aria-label": "Cart" });
-  const { grid, choices } = cartGrid(prompt.cart, true);
+  const { grid } = cartGrid(prompt.cart, async (id) => {
+    const draft = text.value;
+    await resume({ removed_ids: [id], removed_images: [...removedImages] });
+    const messageBox = screen.querySelector("textarea");
+    if (messageBox) messageBox.value = draft;
+  });
   cartBudget = prompt.budget;
   cart.append(element("h2", "Cart"), grid, element("p", totalText(prompt.total), { class: "total" }));
   if (prompt.unsynced_stores.length) cart.append(element("p",
@@ -269,7 +273,6 @@ function renderPrompt(prompt) {
       style_confirmed: confirmed,
       text: message,
       removed_images: [...removedImages],
-      removed_ids: choices.filter(choice => choice.input.value === "remove").map(choice => choice.id),
     });
   };
   formControls(form, [

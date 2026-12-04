@@ -93,6 +93,14 @@
     @media (hover: none) { .remove { opacity: 1; } }
     @media (max-width: 52rem) { main { grid-template-columns: minmax(0, 1fr); } #board { position: static; } }
     .note { color: var(--muted); font-size: .9rem; }
+    .cart-description {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
     .total { margin-top: 1rem; font-weight: 650; }
     #error { white-space: pre-wrap; color: #982e30; margin-bottom: 1rem; }
     #status { display: flex; align-items: center; gap: .65rem; padding: .65rem .85rem; background: #e8ebdf; border-radius: .4rem; margin-bottom: 1rem; }
